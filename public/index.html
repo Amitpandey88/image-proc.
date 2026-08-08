@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PixelProc Engine — Minimalist Image Processing Workbench</title>
+  <meta name="description" content="High-performance image processing studio with real-time transformations, format conversion, watermark overlay, and API snippet generation.">
+  <!-- Modern Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- App Container -->
+  <div class="app-layout">
+    
+    <!-- Top Navigation Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+          </svg>
+        </div>
+        <div class="brand-info">
+          <span class="brand-name">PixelProc <span class="brand-tag">Studio</span></span>
+          <span class="brand-subtitle">Cloud Processing Engine</span>
+        </div>
+      </div>
+
+      <div class="header-status-bar">
+        <span class="status-badge" id="apiStatusBadge">
+          <span class="status-dot"></span> Engine Online
+        </span>
+        <span class="status-divider"></span>
+        <span class="preset-label">Quick Presets:</span>
+        <div class="preset-pills">
+          <button class="preset-pill" data-preset="hero">Hero Cover</button>
+          <button class="preset-pill" data-preset="thumbnail">Thumbnail</button>
+          <button class="preset-pill" data-preset="avatar">Avatar Crop</button>
+          <button class="preset-pill" data-preset="webp-ultra">WebP Ultra</button>
+          <button class="preset-pill" data-preset="vintage-bw">Vintage B&W</button>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-ghost" id="shortcutsBtn" title="Keyboard Shortcuts">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
+            <path d="M6 8h.01"></path>
+            <path d="M10 8h.01"></path>
+            <path d="M14 8h.01"></path>
+            <path d="M18 8h.01"></path>
+            <path d="M8 12h.01"></path>
+            <path d="M12 12h.01"></path>
+            <path d="M16 12h.01"></path>
+            <path d="M7 16h10"></path>
+          </svg>
+        </button>
+
+        <button class="btn btn-ghost" id="themeToggleBtn" title="Toggle System/Light/Dark Theme">
+          <svg class="theme-icon-dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg class="theme-icon-light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+
+        <button class="btn btn-secondary" id="authBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span id="authBtnText">Sign In</span>
+        </button>
+
+        <label class="btn btn-primary file-select-btn" for="headerFileInput">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Upload Image
+        </label>
+        <input type="file" id="headerFileInput" accept="image/*" class="sr-only" multiple>
+      </div>
+    </header>
+
+    <!-- Main Studio Body: 3-Pane Workspace -->
+    <main class="workbench">
+
+      <!-- PANE 1: Left Transformation Studio Controls -->
+      <aside class="panel studio-panel">
+        <div class="panel-header">
+          <h2>Transformations</h2>
+          <button class="btn btn-xs btn-ghost" id="resetTransformBtn" title="Reset to Original">Reset All</button>
+        </div>
+
+        <div class="accordion-tabs">
+          <!-- Accordion 1: Upload / Input -->
+          <div class="accordion-item open" id="accUpload">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+                  <path d="M12 12v9"></path>
+                  <path d="m16 16-4-4-4 4"></path>
+                </svg>
+                Source Image
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <!-- Batch Toggle -->
+              <div class="batch-toggle-wrapper" style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 12px; padding: 0 4px;">
+                <label class="field-label" for="batchModeToggle" style="margin-bottom:0; cursor:pointer;">Batch / Queue Mode</label>
+                <div class="toggle-switch">
+                  <input type="checkbox" id="batchModeToggle" class="sr-only">
+                  <div class="toggle-track"></div>
+                </div>
+              </div>
+              
+              <!-- Dropzone -->
+              <div class="dropzone" id="dropzone">
+                <div class="dropzone-icon">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                  </svg>
+                </div>
+                <div class="dropzone-text">
+                  <strong>Drag & drop an image</strong> or <span class="browse-link">browse file</span>
+                  <p class="dropzone-hint">Supports PNG, JPG, WebP, AVIF, GIF (Max 10MB)</p>
+                </div>
+                <input type="file" id="dropzoneInput" accept="image/*" class="sr-only" multiple>
+              </div>
+
+              <!-- Sample Image Quick Load -->
+              <div class="sample-images-section">
+                <span class="field-label">Or select sample image:</span>
+                <div class="sample-thumbnails">
+                  <button class="sample-thumb active" data-sample="architecture" title="Architecture Sample">
+                    <img src="https://images.unsplash.com/photo-1513694203232-719a280e022f?w=160&q=80" alt="Architecture Sample">
+                  </button>
+                  <button class="sample-thumb" data-sample="nature" title="Nature Landscape Sample">
+                    <img src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=160&q=80" alt="Nature Sample">
+                  </button>
+                  <button class="sample-thumb" data-sample="portrait" title="Studio Portrait Sample">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&q=80" alt="Portrait Sample">
+                  </button>
+                  <button class="sample-thumb" data-sample="cyberpunk" title="Cyberpunk City Sample">
+                    <img src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=160&q=80" alt="Cyberpunk Sample">
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 2: Resize & Crop -->
+          <div class="accordion-item" id="accResize">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M15 3h6v6"></path>
+                  <path d="M9 21H3v-6"></path>
+                  <path d="M21 3l-7 7"></path>
+                  <path d="M3 21l7-7"></path>
+                </svg>
+                Resize & Scaling
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="form-row flex-row">
+                <div class="form-group">
+                  <label for="inputWidth">Width (px)</label>
+                  <input type="number" id="inputWidth" placeholder="Auto" min="10" max="8000">
+                </div>
+                <div class="form-group">
+                  <label for="inputHeight">Height (px)</label>
+                  <input type="number" id="inputHeight" placeholder="Auto" min="10" max="8000">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="selectFit">Fit Mode</label>
+                <select id="selectFit">
+                  <option value="cover" selected>Cover (Crop to fill bounds)</option>
+                  <option value="contain">Contain (Pad to fit bounds)</option>
+                  <option value="fill">Fill (Stretch to fit)</option>
+                  <option value="inside">Inside (Scale down to fit)</option>
+                  <option value="outside">Outside (Scale up to fit)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="selectPosition">Focal Anchor</label>
+                <select id="selectPosition">
+                  <option value="center" selected>Center Alignment</option>
+                  <option value="top">Top Anchor</option>
+                  <option value="bottom">Bottom Anchor</option>
+                  <option value="left">Left Anchor</option>
+                  <option value="right">Right Anchor</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 3: Color & Filters -->
+          <div class="accordion-item" id="accFilters">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 18a6 6 0 0 0 0-12v12z"></path>
+                </svg>
+                Color & Filters
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeBlur">Gaussian Blur</label>
+                  <span class="slider-value" id="valBlur">0px</span>
+                </div>
+                <input type="range" id="rangeBlur" min="0" max="30" step="0.5" value="0">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeBrightness">Brightness</label>
+                  <span class="slider-value" id="valBrightness">1.0x</span>
+                </div>
+                <input type="range" id="rangeBrightness" min="0.2" max="2.0" step="0.05" value="1.0">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeContrast">Contrast</label>
+                  <span class="slider-value" id="valContrast">1.0x</span>
+                </div>
+                <input type="range" id="rangeContrast" min="0.2" max="2.0" step="0.05" value="1.0">
+              </div>
+
+              <div class="toggle-grid">
+                <label class="toggle-card">
+                  <input type="checkbox" id="chkGrayscale">
+                  <span class="toggle-box"></span>
+                  <span class="toggle-label">Grayscale</span>
+                </label>
+
+                <label class="toggle-card">
+                  <input type="checkbox" id="chkSepia">
+                  <span class="toggle-box"></span>
+                  <span class="toggle-label">Sepia Warm</span>
+                </label>
+
+                <label class="toggle-card">
+                  <input type="checkbox" id="chkSharpen">
+                  <span class="toggle-box"></span>
+                  <span class="toggle-label">Sharpen</span>
+                </label>
+
+                <label class="toggle-card">
+                  <input type="checkbox" id="chkNegate">
+                  <span class="toggle-box"></span>
+                  <span class="toggle-label">Invert Colors</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 4: Rotation & Orientation -->
+          <div class="accordion-item" id="accRotate">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21.5 2v6h-6"></path>
+                  <path d="M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                </svg>
+                Rotate & Orientation
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeRotate">Rotation Angle</label>
+                  <span class="slider-value" id="valRotate">0°</span>
+                </div>
+                <input type="range" id="rangeRotate" min="-180" max="180" step="90" value="0">
+              </div>
+
+              <div class="btn-group">
+                <button class="btn btn-secondary btn-sm" id="btnRotate90">↺ -90°</button>
+                <button class="btn btn-secondary btn-sm" id="btnRotate90CW">↻ +90°</button>
+              </div>
+
+              <div class="toggle-grid mt-2">
+                <label class="toggle-card">
+                  <input type="checkbox" id="chkFlip">
+                  <span class="toggle-box"></span>
+                  <span class="toggle-label">Vertical Flip</span>
+                </label>
+                <label class="toggle-card">
+                  <input type="checkbox" id="chkMirror">
+                  <span class="toggle-box"></span>
+                  <span class="toggle-label">Mirror (Horizontal)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 5: Watermark -->
+          <div class="accordion-item" id="accWatermark">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                </svg>
+                Watermark Overlay
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label for="inputWatermarkText">Watermark Text</label>
+                <input type="text" id="inputWatermarkText" placeholder="e.g. © 2026 PixelProc Studio" value="PixelProc Studio">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeWatermarkOpacity">Text Opacity</label>
+                  <span class="slider-value" id="valWatermarkOpacity">60%</span>
+                </div>
+                <input type="range" id="rangeWatermarkOpacity" min="0.1" max="1.0" step="0.05" value="0.6">
+              </div>
+
+              <div class="form-row flex-row">
+                <div class="form-group">
+                  <label for="selectWatermarkPosition">Position</label>
+                  <select id="selectWatermarkPosition">
+                    <option value="southeast" selected>Bottom Right</option>
+                    <option value="southwest">Bottom Left</option>
+                    <option value="center">Center</option>
+                    <option value="northeast">Top Right</option>
+                    <option value="northwest">Top Left</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="inputWatermarkColor">Color</label>
+                  <input type="color" id="inputWatermarkColor" value="#ffffff">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 6: Output & Format -->
+          <div class="accordion-item" id="accOutput">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
+                  <polyline points="13 2 13 9 20 9"></polyline>
+                </svg>
+                Output Format & Quality
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label for="selectFormat">Target Format</label>
+                <select id="selectFormat">
+                  <option value="webp" selected>WebP (Recommended — Ultra Light)</option>
+                  <option value="png">PNG (Lossless Transparency)</option>
+                  <option value="jpeg">JPEG / JPG (Standard)</option>
+                  <option value="avif">AVIF (Next-Gen Compression)</option>
+                </select>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeQuality">Quality Level</label>
+                  <span class="slider-value" id="valQuality">85%</span>
+                </div>
+                <input type="range" id="rangeQuality" min="10" max="100" step="5" value="85">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-actions">
+          <button class="btn btn-primary btn-lg w-full" id="applyTransformBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            Process & Render Image
+          </button>
+        </div>
+      </aside>
+
+      <!-- PANE 2: Center Workbench Canvas (Dual Split-Screen Slider) -->
+      <section class="panel canvas-panel">
+        <!-- Canvas Toolbar -->
+        <div class="canvas-toolbar">
+          <div class="canvas-mode-toggles">
+            <button class="btn btn-xs btn-secondary active" id="btnModeSplit" title="Before / After Split View">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+              </svg>
+              Split View
+            </button>
+            <button class="btn btn-xs btn-secondary" id="btnModeResult" title="Result Only">Processed</button>
+            <button class="btn btn-xs btn-secondary" id="btnModeOriginal" title="Original Only">Original</button>
+          </div>
+
+          <div class="canvas-zoom-controls">
+            <button class="btn btn-icon btn-xs" id="btnZoomOut" title="Zoom Out">-</button>
+            <span class="zoom-level" id="valZoom">100%</span>
+            <button class="btn btn-icon btn-xs" id="btnZoomIn" title="Zoom In">+</button>
+            <button class="btn btn-xs btn-ghost" id="btnZoomReset">Fit Screen</button>
+          </div>
+        </div>
+
+        <!-- Progress Overlay (Hidden by default) -->
+        <div id="canvasProgress" class="canvas-progress-overlay">
+          <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="canvasProgressBar"></div>
+          </div>
+        </div>
+
+        <!-- Interactive Split Canvas Container -->
+        <div class="canvas-viewport" id="canvasViewport">
+          <div class="comparison-container" id="comparisonContainer">
+            <!-- Transformed Layer (Underneath / Full Width) -->
+            <div class="image-layer transformed-layer">
+              <img id="imgTransformed" src="https://images.unsplash.com/photo-1513694203232-719a280e022f?w=1200&q=80" alt="Processed Output">
+            </div>
+
+            <!-- Original Layer (Clipped Overlay) -->
+            <div class="image-layer original-layer" id="originalLayer">
+              <img id="imgOriginal" src="https://images.unsplash.com/photo-1513694203232-719a280e022f?w=1200&q=80" alt="Original Input">
+            </div>
+
+            <!-- Drag Handle Divider -->
+            <div class="split-handle" id="splitHandle">
+              <div class="handle-line"></div>
+              <div class="handle-button"></div>
+            </div>
+
+            <!-- Labels -->
+            <div class="layer-badge badge-before">Original</div>
+            <div class="layer-badge badge-after">Processed</div>
+          </div>
+        </div>
+
+        <!-- Real-Time Metrics & File Spec Footer -->
+        <div class="canvas-metrics-bar">
+          <div class="metric-item">
+            <span class="metric-label">Original Size</span>
+            <span class="metric-value" id="statOrigSize">1.8 MB</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Processed Size</span>
+            <span class="metric-value highlight" id="statProcSize">320 KB</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Space Saved</span>
+            <span class="metric-badge badge-savings" id="statSavings">-82%</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Dimensions</span>
+            <span class="metric-value" id="statDimensions">1920 × 1080 px</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Latency</span>
+            <span class="metric-value" id="statLatency">14 ms</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANE 3: Right API Export, Direct URL & History -->
+      <aside class="panel inspector-panel">
+        <div class="panel-header">
+          <h2>Output & Export</h2>
+          <button class="btn btn-xs btn-ghost" id="copyUrlBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Copy URL
+          </button>
+        </div>
+
+        <div class="download-card">
+          <div class="download-info">
+            <span class="download-name" id="exportFilename">processed_architecture.webp</span>
+            <span class="download-format-badge" id="exportFormatBadge">WEBP 85%</span>
+          </div>
+          <button class="btn btn-success btn-block" id="downloadBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download Transformed Asset
+          </button>
+        </div>
+
+        <!-- Code Snippet Generator Tabs -->
+        <div class="code-export-box">
+          <div class="tab-header">
+            <span class="tab-title">API Integration</span>
+            <div class="tab-buttons">
+              <button class="tab-btn active" data-tab="curl">cURL</button>
+              <button class="tab-btn" data-tab="js">JavaScript</button>
+              <button class="tab-btn" data-tab="html">HTML</button>
+            </div>
+          </div>
+          <div class="code-body">
+            <pre><code id="codeSnippetText">curl -X POST "http://localhost:3000/api/v1/images/1/transform" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transformations": {
+      "resize": { "width": 800, "height": 600, "fit": "cover" },
+      "format": "webp",
+      "compress": { "quality": 85 }
+    }
+  }'</code></pre>
+            <button class="copy-code-btn" id="copyCodeBtn" title="Copy Code Snippet">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Asset Processing History -->
+        <div class="history-section">
+          <div class="history-header">
+            <h3>Recent Transformations</h3>
+            <span class="history-count" id="historyCount">4 assets</span>
+          </div>
+          <div class="history-list" id="historyList">
+            <!-- Dynamic History Cards appended here -->
+          </div>
+        </div>
+      </aside>
+
+    </main>
+
+    <!-- Auth Modal -->
+    <div class="modal-backdrop" id="authModal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modalTitle">Account Authorization</h3>
+          <button class="modal-close-btn" id="closeAuthModal">&times;</button>
+        </div>
+        <form class="modal-body" id="authForm">
+          <div class="form-group">
+            <label for="authUsername">Username</label>
+            <input type="text" id="authUsername" placeholder="e.g. developer_studio" required>
+          </div>
+          <div class="form-group">
+            <label for="authPassword">Password</label>
+            <input type="password" id="authPassword" placeholder="••••••••" required>
+          </div>
+          <div class="modal-error" id="authErrorMsg" style="display: none;"></div>
+          <div class="modal-actions">
+            <button type="submit" class="btn btn-primary w-full" id="authSubmitBtn">Sign In</button>
+          </div>
+          <div class="modal-toggle-text">
+            <span id="authToggleQuestion">Don't have an account?</span>
+            <button type="button" class="btn-link" id="authToggleLink">Create Account</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

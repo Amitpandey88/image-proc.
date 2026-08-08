@@ -1,0 +1,11 @@
+node_modules/
+.env
+*.log
+uploads/
+!uploads/.gitkeep
+prisma/migrations/dev.db*
+prisma/*.db
+prisma/*.db-journal
+coverage/
+.DS_Store
+dist/
