@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
     activeTab: "curl",
     authMode: "login", // 'login' or 'register'
     history: JSON.parse(localStorage.getItem("pixelproc_history") || "[]"),
+    undoStack: [],
     transformations: {
       resize: { fit: "cover", position: "center" },
       rotate: 0,
@@ -146,12 +147,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // --- Theme Toggle ---
   function initTheme() {
-    el.html.setAttribute("data-theme", state.theme);
+    state.theme = localStorage.getItem("pixelproc_theme") || "system";
+    applyTheme(state.theme);
+
     el.themeToggleBtn.addEventListener("click", () => {
-      state.theme = state.theme === "dark" ? "light" : "dark";
-      el.html.setAttribute("data-theme", state.theme);
+      if (state.theme === "system") state.theme = "light";
+      else if (state.theme === "light") state.theme = "dark";
+      else state.theme = "system";
       localStorage.setItem("pixelproc_theme", state.theme);
+      applyTheme(state.theme);
+      showToast(`Theme set to ${state.theme}`, "info");
     });
+
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if (state.theme === "system") applyTheme("system");
+    });
+  }
+
+  function applyTheme(themeSetting) {
+    if (themeSetting === "system") {
+      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      el.html.setAttribute("data-theme", isDark ? "dark" : "light");
+    } else {
+      el.html.setAttribute("data-theme", themeSetting);
+    }
   }
 
   // --- Accordions ---
@@ -228,6 +247,18 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
+    // Batch Toggle
+    const batchToggle = document.getElementById("batchModeToggle");
+    if (batchToggle) {
+      batchToggle.addEventListener("change", (e) => {
+        if (e.target.checked) {
+          showToast("Batch Mode Enabled: Queue mode activated", "info");
+        } else {
+          showToast("Batch Mode Disabled: Single image mode", "info");
+        }
+      });
+    }
+
     // Sample Image Selector
     document.querySelectorAll(".sample-thumb").forEach((thumb) => {
       thumb.addEventListener("click", () => {
@@ -252,24 +283,28 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Slider Input Handlers
+    el.rangeBlur.addEventListener("mousedown", saveState);
     el.rangeBlur.addEventListener("input", (e) => {
       el.valBlur.textContent = `${e.target.value}px`;
       state.transformations.filters.blur = parseFloat(e.target.value);
       triggerLiveCanvasPreview();
     });
 
+    el.rangeBrightness.addEventListener("mousedown", saveState);
     el.rangeBrightness.addEventListener("input", (e) => {
       el.valBrightness.textContent = `${e.target.value}x`;
       state.transformations.filters.brightness = parseFloat(e.target.value);
       triggerLiveCanvasPreview();
     });
 
+    el.rangeContrast.addEventListener("mousedown", saveState);
     el.rangeContrast.addEventListener("input", (e) => {
       el.valContrast.textContent = `${e.target.value}x`;
       state.transformations.filters.contrast = parseFloat(e.target.value);
       triggerLiveCanvasPreview();
     });
 
+    el.rangeRotate.addEventListener("mousedown", saveState);
     el.rangeRotate.addEventListener("input", (e) => {
       el.valRotate.textContent = `${e.target.value}°`;
       state.transformations.rotate = parseInt(e.target.value, 10);
@@ -383,6 +418,25 @@ document.addEventListener("DOMContentLoaded", () => {
     el.closeAuthModal.addEventListener("click", () => closeAuthModal());
     el.authToggleLink.addEventListener("click", toggleAuthMode);
     el.authForm.addEventListener("submit", handleAuthSubmit);
+
+    // Keyboard Shortcuts
+    window.addEventListener("keydown", (e) => {
+      // Cmd+Z or Ctrl+Z
+      if ((e.metaKey || e.ctrlKey) && e.key === "z") {
+        e.preventDefault();
+        undoTransformation();
+      }
+      // Space for Split View
+      if (e.key === " " && document.activeElement === document.body) {
+        e.preventDefault();
+        const activeMode = document.querySelector(".canvas-mode-toggles .active");
+        if (activeMode && activeMode.id === "btnModeSplit") {
+          setViewMode("result");
+        } else {
+          setViewMode("split");
+        }
+      }
+    });
   }
 
   // --- Real-Time Client Canvas Preview Engine ---
@@ -446,6 +500,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
       state.transformedSrc = canvas.toDataURL("image/webp", 0.85);
       el.imgTransformed.src = state.transformedSrc;
+
+      const origW = img.naturalWidth || 800;
+      const origH = img.naturalHeight || 600;
+      let newW = origW;
+      let newH = origH;
+      const resizeW = parseInt(el.inputWidth.value, 10);
+      if (resizeW) {
+        newW = resizeW;
+        newH = Math.round(origH * (newW / origW));
+      }
+      const diffEl = document.getElementById("diffValuesDisplay");
+      if (diffEl) {
+        diffEl.textContent = `${origW}×${origH} → ${newW}×${newH}`;
+      }
     };
     img.src = state.originalSrc;
   }
@@ -517,6 +585,14 @@ document.addEventListener("DOMContentLoaded", () => {
     showToast("Processing on backend engine...", "info");
     const startTime = performance.now();
 
+    const progressBar = document.getElementById("canvasProgress");
+    const progressFill = document.getElementById("canvasProgressBar");
+    if (progressBar && progressFill) {
+      progressBar.classList.add("active");
+      progressFill.style.width = "0%";
+      setTimeout(() => { progressFill.style.width = "70%"; }, 50);
+    }
+
     const payload = {
       transformations: {
         ...(el.inputWidth.value ? { resize: { width: parseInt(el.inputWidth.value, 10), fit: el.selectFit.value } } : {}),
@@ -568,6 +644,14 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch {
       triggerLiveCanvasPreview();
+    } finally {
+      if (progressBar && progressFill) {
+        progressFill.style.width = "100%";
+        setTimeout(() => {
+          progressBar.classList.remove("active");
+          setTimeout(() => { progressFill.style.width = "0%"; }, 200);
+        }, 300);
+      }
     }
   }
 
@@ -611,6 +695,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function resetTransformations() {
+    saveState();
     el.inputWidth.value = "";
     el.inputHeight.value = "";
     el.rangeBlur.value = 0; el.valBlur.textContent = "0px";
@@ -639,6 +724,49 @@ document.addEventListener("DOMContentLoaded", () => {
     el.imgTransformed.src = state.originalSrc;
     showToast("Reset all transformations", "info");
     updateCodeSnippet();
+  }
+
+  // --- Undo / State History ---
+  function saveState() {
+    state.undoStack.push(JSON.stringify(state.transformations));
+    if (state.undoStack.length > 20) state.undoStack.shift();
+  }
+
+  function undoTransformation() {
+    if (state.undoStack.length === 0) {
+      showToast("Nothing to undo", "info");
+      return;
+    }
+    const prevState = JSON.parse(state.undoStack.pop());
+    state.transformations = prevState;
+    
+    syncUIWithState(prevState);
+
+    triggerLiveCanvasPreview();
+    showToast("Undo applied", "info");
+  }
+
+  function syncUIWithState(stateObj) {
+    el.rangeBlur.value = stateObj.filters.blur;
+    el.valBlur.textContent = `${stateObj.filters.blur}px`;
+    el.rangeBrightness.value = stateObj.filters.brightness;
+    el.valBrightness.textContent = `${stateObj.filters.brightness}x`;
+    el.rangeContrast.value = stateObj.filters.contrast;
+    el.valContrast.textContent = `${stateObj.filters.contrast}x`;
+    el.rangeRotate.value = stateObj.rotate;
+    el.valRotate.textContent = `${stateObj.rotate}°`;
+    
+    el.chkGrayscale.checked = stateObj.filters.grayscale;
+    el.chkSepia.checked = stateObj.filters.sepia;
+    el.chkSharpen.checked = stateObj.filters.sharpen;
+    el.chkNegate.checked = stateObj.filters.negate;
+    el.chkFlip.checked = stateObj.flip;
+    el.chkMirror.checked = stateObj.mirror;
+    
+    if (stateObj.resize) {
+      if (stateObj.resize.width) el.inputWidth.value = stateObj.resize.width;
+      if (stateObj.resize.fit) el.selectFit.value = stateObj.resize.fit;
+    }
   }
 
   // --- Metrics Display ---
@@ -737,6 +865,7 @@ console.log("Transformed Image URL:", data.data.image.url);`;
       format: item.format || state.transformations.format,
       size: formatBytes(item.size || 350000),
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      transformations: JSON.parse(JSON.stringify(state.transformations)),
     });
     if (state.history.length > 10) state.history.pop();
     localStorage.setItem("pixelproc_history", JSON.stringify(state.history));
@@ -752,8 +881,8 @@ console.log("Transformed Image URL:", data.data.image.url);`;
 
     el.historyList.innerHTML = state.history
       .map(
-        (item) => `
-      <div class="history-card" data-url="${item.url}">
+        (item, index) => `
+      <div class="history-card" data-index="${index}">
         <div class="history-thumb"><img src="${item.url}" alt="${item.name}"></div>
         <div class="history-details">
           <span class="history-title">${item.name}</span>
@@ -766,10 +895,20 @@ console.log("Transformed Image URL:", data.data.image.url);`;
 
     document.querySelectorAll(".history-card").forEach((card) => {
       card.addEventListener("click", () => {
-        const url = card.dataset.url;
-        state.transformedSrc = url;
-        el.imgTransformed.src = url;
-        showToast("Loaded historical asset into viewport", "info");
+        const index = parseInt(card.dataset.index, 10);
+        const item = state.history[index];
+        state.transformedSrc = item.url;
+        el.imgTransformed.src = item.url;
+        
+        if (item.transformations) {
+          saveState();
+          state.transformations = JSON.parse(JSON.stringify(item.transformations));
+          syncUIWithState(state.transformations);
+          triggerLiveCanvasPreview();
+          showToast("Loaded historical preset", "info");
+        } else {
+          showToast("Loaded historical asset into viewport", "info");
+        }
       });
     });
   }
