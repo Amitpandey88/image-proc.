@@ -432,12 +432,15 @@
 
   /* Left Panel Accordions */
   .studio-panel {
-    overflow-y: auto;
+    overflow: hidden;
   }
 
   .accordion-tabs {
     display: flex;
     flex-direction: column;
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
   }
 
   .accordion-item {
@@ -934,9 +937,17 @@
 
   /* Right Panel: Export & History */
   .inspector-panel {
-    padding: 16px;
-    gap: 16px;
+    overflow: hidden;
+  }
+  
+  .inspector-content {
+    flex: 1;
     overflow-y: auto;
+    min-height: 0;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
 
   .download-card {

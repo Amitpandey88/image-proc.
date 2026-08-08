@@ -508,58 +508,60 @@
           </button>
         </div>
 
-        <div class="download-card">
-          <div class="download-info">
-            <span class="download-name" id="exportFilename">processed_architecture.webp</span>
-            <span class="download-format-badge" id="exportFormatBadge">WEBP 85%</span>
-          </div>
-          <button class="btn btn-success btn-block" id="downloadBtn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            Download Transformed Asset
-          </button>
-        </div>
-
-        <!-- Code Snippet Generator Tabs -->
-        <div class="code-export-box">
-          <div class="tab-header">
-            <span class="tab-title">API Integration</span>
-            <div class="tab-buttons">
-              <button class="tab-btn active" data-tab="curl">cURL</button>
-              <button class="tab-btn" data-tab="js">JavaScript</button>
-              <button class="tab-btn" data-tab="html">HTML</button>
+        <div class="inspector-content">
+          <div class="download-card">
+            <div class="download-info">
+              <span class="download-name" id="exportFilename">processed_architecture.webp</span>
+              <span class="download-format-badge" id="exportFormatBadge">WEBP 85%</span>
             </div>
-          </div>
-          <div class="code-body">
-            <pre><code id="codeSnippetText">curl -X POST "http://localhost:3000/api/v1/images/1/transform" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "transformations": {
-      "resize": { "width": 800, "height": 600, "fit": "cover" },
-      "format": "webp",
-      "compress": { "quality": 85 }
-    }
-  }'</code></pre>
-            <button class="copy-code-btn" id="copyCodeBtn" title="Copy Code Snippet">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            <button class="btn btn-success btn-block" id="downloadBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
               </svg>
+              Download Transformed Asset
             </button>
           </div>
-        </div>
 
-        <!-- Asset Processing History -->
-        <div class="history-section">
-          <div class="history-header">
-            <h3>Recent Transformations</h3>
-            <span class="history-count" id="historyCount">4 assets</span>
+          <!-- Code Snippet Generator Tabs -->
+          <div class="code-export-box">
+            <div class="tab-header">
+              <span class="tab-title">API Integration</span>
+              <div class="tab-buttons">
+                <button class="tab-btn active" data-tab="curl">cURL</button>
+                <button class="tab-btn" data-tab="js">JavaScript</button>
+                <button class="tab-btn" data-tab="html">HTML</button>
+              </div>
+            </div>
+            <div class="code-body">
+              <pre><code id="codeSnippetText">curl -X POST "http://localhost:3000/api/v1/images/1/transform" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "transformations": {
+        "resize": { "width": 800, "height": 600, "fit": "cover" },
+        "format": "webp",
+        "compress": { "quality": 85 }
+      }
+    }'</code></pre>
+              <button class="copy-code-btn" id="copyCodeBtn" title="Copy Code Snippet">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+            </div>
           </div>
-          <div class="history-list" id="historyList">
-            <!-- Dynamic History Cards appended here -->
+
+          <!-- Asset Processing History -->
+          <div class="history-section">
+            <div class="history-header">
+              <h3>Recent Transformations</h3>
+              <span class="history-count" id="historyCount">4 assets</span>
+            </div>
+            <div class="history-list" id="historyList">
+              <!-- Dynamic History Cards appended here -->
+            </div>
           </div>
         </div>
       </aside>
