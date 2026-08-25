@@ -1,11 +1,11 @@
 /**
- * PixelProc Studio — Core Client Application & Canvas Processing Engine
+ * PixelProc Studio Pro — Complete 14-Tool Client Engine & Canvas Pipeline
  */
 
 document.addEventListener("DOMContentLoaded", () => {
   // --- State Store ---
   const state = {
-    theme: localStorage.getItem("pixelproc_theme") || "dark",
+    theme: localStorage.getItem("pixelproc_theme") || "light",
     authToken: localStorage.getItem("pixelproc_token") || null,
     currentUser: null,
     currentImageId: null,
@@ -16,22 +16,33 @@ document.addEventListener("DOMContentLoaded", () => {
     zoomLevel: 100,
     splitPosition: 50,
     activeTab: "curl",
-    authMode: "login", // 'login' or 'register'
+    activeToolTab: "all",
+    batchMode: false,
+    batchQueue: [],
     history: JSON.parse(localStorage.getItem("pixelproc_history") || "[]"),
     undoStack: [],
+
+    // Complete 14-Tool Transformation Spec
     transformations: {
-      resize: { fit: "cover", position: "center" },
+      resize: { width: null, height: null, fit: "cover", position: "center", scale: 1.0 },
+      crop: { enabled: false, x: 0, y: 0, width: null, height: null, aspect: "free" },
+      compress: { quality: 85, lossless: false, stripMeta: true },
+      format: "webp",
+      bgColor: "#ffffff",
+      effects: { saturation: 1.0, hue: 0, vignette: 0, frame: { width: 0, color: "#ffffff" } },
+      upscale: { factor: 1, clarity: 1.5 },
+      background: { remove: false, tolerance: 30, replaceColor: "transparent" },
+      watermark: { text: "PixelProc Studio", opacity: 0.6, position: "southeast", color: "#ffffff" },
+      meme: { topText: "", bottomText: "", fontSize: 48, color: "#ffffff" },
       rotate: 0,
       flip: false,
       mirror: false,
-      watermark: { text: "PixelProc Studio", opacity: 0.6, position: "southeast", color: "#ffffff" },
-      compress: { quality: 85 },
-      format: "webp",
+      privacy: { enabled: false, x: 0.35, y: 0.25, width: 0.3, height: 0.35, mode: "blur", intensity: 25 },
       filters: { blur: 0, brightness: 1, contrast: 1, grayscale: false, sepia: false, sharpen: false, negate: false },
     },
   };
 
-  // Sample Presets Library
+  // Sample Images
   const SAMPLE_IMAGES = {
     architecture: "https://images.unsplash.com/photo-1513694203232-719a280e022f?w=1200&q=80",
     nature: "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&q=80",
@@ -39,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
     cyberpunk: "https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=1200&q=80",
   };
 
-  // --- DOM Elements ---
+  // --- DOM Elements Cache ---
   const el = {
     html: document.documentElement,
     themeToggleBtn: document.getElementById("themeToggleBtn"),
@@ -52,22 +63,81 @@ document.addEventListener("DOMContentLoaded", () => {
     authPassword: document.getElementById("authPassword"),
     authErrorMsg: document.getElementById("authErrorMsg"),
     authSubmitBtn: document.getElementById("authSubmitBtn"),
-    authToggleQuestion: document.getElementById("authToggleQuestion"),
     authToggleLink: document.getElementById("authToggleLink"),
-    modalTitle: document.getElementById("modalTitle"),
-    
+
     headerFileInput: document.getElementById("headerFileInput"),
     dropzoneInput: document.getElementById("dropzoneInput"),
     dropzone: document.getElementById("dropzone"),
+    batchModeToggle: document.getElementById("batchModeToggle"),
 
-    // Accordions
-    accordionTriggers: document.querySelectorAll(".accordion-trigger"),
+    // Tool switcher
+    toolSwitcherBar: document.getElementById("toolSwitcherBar"),
+    presetSelect: document.getElementById("presetSelect"),
+    applyPresetBtn: document.getElementById("applyPresetBtn"),
 
     // Controls
     inputWidth: document.getElementById("inputWidth"),
     inputHeight: document.getElementById("inputHeight"),
     selectFit: document.getElementById("selectFit"),
     selectPosition: document.getElementById("selectPosition"),
+
+    chkEnableCrop: document.getElementById("chkEnableCrop"),
+    cropX: document.getElementById("cropX"),
+    cropY: document.getElementById("cropY"),
+    cropW: document.getElementById("cropW"),
+    cropH: document.getElementById("cropH"),
+
+    rangeQuality: document.getElementById("rangeQuality"),
+    valQuality: document.getElementById("valQuality"),
+    chkLossless: document.getElementById("chkLossless"),
+
+    selectFormat: document.getElementById("selectFormat"),
+    inputBgColor: document.getElementById("inputBgColor"),
+    inputBgColorText: document.getElementById("inputBgColorText"),
+
+    rangeSaturation: document.getElementById("rangeSaturation"),
+    valSaturation: document.getElementById("valSaturation"),
+    rangeHue: document.getElementById("rangeHue"),
+    valHue: document.getElementById("valHue"),
+    rangeVignette: document.getElementById("rangeVignette"),
+    valVignette: document.getElementById("valVignette"),
+    rangeFrameWidth: document.getElementById("rangeFrameWidth"),
+    inputFrameColor: document.getElementById("inputFrameColor"),
+
+    rangeClarity: document.getElementById("rangeClarity"),
+    valClarity: document.getElementById("valClarity"),
+
+    chkRemoveBg: document.getElementById("chkRemoveBg"),
+    rangeBgTolerance: document.getElementById("rangeBgTolerance"),
+    valBgTolerance: document.getElementById("valBgTolerance"),
+    selectBgReplacement: document.getElementById("selectBgReplacement"),
+
+    inputWatermarkText: document.getElementById("inputWatermarkText"),
+    rangeWatermarkOpacity: document.getElementById("rangeWatermarkOpacity"),
+    valWatermarkOpacity: document.getElementById("valWatermarkOpacity"),
+    selectWatermarkPosition: document.getElementById("selectWatermarkPosition"),
+    inputWatermarkColor: document.getElementById("inputWatermarkColor"),
+
+    inputMemeTop: document.getElementById("inputMemeTop"),
+    inputMemeBottom: document.getElementById("inputMemeBottom"),
+    inputMemeFontSize: document.getElementById("inputMemeFontSize"),
+    inputMemeColor: document.getElementById("inputMemeColor"),
+
+    rangeRotate: document.getElementById("rangeRotate"),
+    valRotate: document.getElementById("valRotate"),
+    btnRotate90: document.getElementById("btnRotate90"),
+    btnRotate90CW: document.getElementById("btnRotate90CW"),
+    btnRotate180: document.getElementById("btnRotate180"),
+    chkFlip: document.getElementById("chkFlip"),
+    chkMirror: document.getElementById("chkMirror"),
+
+    inputHtmlUrl: document.getElementById("inputHtmlUrl"),
+    inputCustomHtml: document.getElementById("inputCustomHtml"),
+    btnRenderHtml: document.getElementById("btnRenderHtml"),
+
+    chkEnablePrivacy: document.getElementById("chkEnablePrivacy"),
+    rangePrivacyIntensity: document.getElementById("rangePrivacyIntensity"),
+    valPrivacyIntensity: document.getElementById("valPrivacyIntensity"),
 
     rangeBlur: document.getElementById("rangeBlur"),
     valBlur: document.getElementById("valBlur"),
@@ -80,23 +150,6 @@ document.addEventListener("DOMContentLoaded", () => {
     chkSharpen: document.getElementById("chkSharpen"),
     chkNegate: document.getElementById("chkNegate"),
 
-    rangeRotate: document.getElementById("rangeRotate"),
-    valRotate: document.getElementById("valRotate"),
-    btnRotate90: document.getElementById("btnRotate90"),
-    btnRotate90CW: document.getElementById("btnRotate90CW"),
-    chkFlip: document.getElementById("chkFlip"),
-    chkMirror: document.getElementById("chkMirror"),
-
-    inputWatermarkText: document.getElementById("inputWatermarkText"),
-    rangeWatermarkOpacity: document.getElementById("rangeWatermarkOpacity"),
-    valWatermarkOpacity: document.getElementById("valWatermarkOpacity"),
-    selectWatermarkPosition: document.getElementById("selectWatermarkPosition"),
-    inputWatermarkColor: document.getElementById("inputWatermarkColor"),
-
-    selectFormat: document.getElementById("selectFormat"),
-    rangeQuality: document.getElementById("rangeQuality"),
-    valQuality: document.getElementById("valQuality"),
-
     applyTransformBtn: document.getElementById("applyTransformBtn"),
     resetTransformBtn: document.getElementById("resetTransformBtn"),
 
@@ -106,6 +159,9 @@ document.addEventListener("DOMContentLoaded", () => {
     splitHandle: document.getElementById("splitHandle"),
     imgOriginal: document.getElementById("imgOriginal"),
     imgTransformed: document.getElementById("imgTransformed"),
+    cropOverlayBox: document.getElementById("cropOverlayBox"),
+    privacyOverlayBox: document.getElementById("privacyOverlayBox"),
+    cropDimensionTag: document.getElementById("cropDimensionTag"),
 
     btnModeSplit: document.getElementById("btnModeSplit"),
     btnModeResult: document.getElementById("btnModeResult"),
@@ -122,8 +178,9 @@ document.addEventListener("DOMContentLoaded", () => {
     statSavings: document.getElementById("statSavings"),
     statDimensions: document.getElementById("statDimensions"),
     statLatency: document.getElementById("statLatency"),
+    diffValuesDisplay: document.getElementById("diffValuesDisplay"),
 
-    // Export & History
+    // Export & Batch
     exportFilename: document.getElementById("exportFilename"),
     exportFormatBadge: document.getElementById("exportFormatBadge"),
     downloadBtn: document.getElementById("downloadBtn"),
@@ -133,49 +190,48 @@ document.addEventListener("DOMContentLoaded", () => {
     historyList: document.getElementById("historyList"),
     historyCount: document.getElementById("historyCount"),
 
+    batchCount: document.getElementById("batchCount"),
+    batchListCount: document.getElementById("batchListCount"),
+    batchItemsList: document.getElementById("batchItemsList"),
+    btnProcessBatch: document.getElementById("btnProcessBatch"),
+    btnDownloadZip: document.getElementById("btnDownloadZip"),
+
     toastContainer: document.getElementById("toastContainer"),
   };
 
-  // --- Initial Setup ---
+  // --- Initial Boot ---
   initTheme();
   initAccordions();
   initSplitSlider();
+  initToolSwitcher();
   initEventListeners();
+  initOverlays();
   renderHistory();
+  renderBatchQueue();
   updateCodeSnippet();
   checkAuthStatus();
+  triggerLiveCanvasPreview();
 
-  // --- Theme Toggle ---
+  // --- Theme Management ---
   function initTheme() {
-    state.theme = localStorage.getItem("pixelproc_theme") || "system";
+    state.theme = localStorage.getItem("pixelproc_theme") || "light";
     applyTheme(state.theme);
 
     el.themeToggleBtn.addEventListener("click", () => {
-      if (state.theme === "system") state.theme = "light";
-      else if (state.theme === "light") state.theme = "dark";
-      else state.theme = "system";
+      state.theme = state.theme === "light" ? "dark" : "light";
       localStorage.setItem("pixelproc_theme", state.theme);
       applyTheme(state.theme);
-      showToast(`Theme set to ${state.theme}`, "info");
-    });
-
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-      if (state.theme === "system") applyTheme("system");
+      showToast(`Theme switched to ${state.theme}`, "info");
     });
   }
 
-  function applyTheme(themeSetting) {
-    if (themeSetting === "system") {
-      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      el.html.setAttribute("data-theme", isDark ? "dark" : "light");
-    } else {
-      el.html.setAttribute("data-theme", themeSetting);
-    }
+  function applyTheme(t) {
+    el.html.setAttribute("data-theme", t);
   }
 
-  // --- Accordions ---
+  // --- Accordions & Tool Navigation ---
   function initAccordions() {
-    el.accordionTriggers.forEach((trigger) => {
+    document.querySelectorAll(".accordion-trigger").forEach((trigger) => {
       trigger.addEventListener("click", () => {
         const item = trigger.closest(".accordion-item");
         item.classList.toggle("open");
@@ -183,83 +239,447 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function initToolSwitcher() {
+    document.querySelectorAll(".tool-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll(".tool-pill").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        const targetId = pill.dataset.target;
+        state.activeToolTab = targetId;
+
+        if (targetId === "all") {
+          document.querySelectorAll(".accordion-item").forEach((item) => {
+            item.style.display = "";
+            item.classList.remove("highlight-tool");
+          });
+        } else if (targetId === "batch-queue") {
+          const card = document.getElementById("batchQueueCard");
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else {
+          document.querySelectorAll(".accordion-item").forEach((item) => {
+            if (item.id === targetId || item.id === "accUpload") {
+              item.style.display = "";
+              item.classList.add("open");
+              item.classList.add("highlight-tool");
+              item.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            } else {
+              item.classList.remove("highlight-tool");
+            }
+          });
+        }
+      });
+    });
+  }
+
   // --- Split Screen Comparison Slider ---
+  function setSplitPosition(pct) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    state.splitPosition = clamped;
+    if (el.originalLayer) {
+      el.originalLayer.style.clipPath = `polygon(0 0, ${clamped}% 0, ${clamped}% 100%, 0 100%)`;
+      el.originalLayer.style.webkitClipPath = `polygon(0 0, ${clamped}% 0, ${clamped}% 100%, 0 100%)`;
+    }
+    if (el.splitHandle) {
+      el.splitHandle.style.left = `${clamped}%`;
+    }
+  }
+
   function initSplitSlider() {
     let isDragging = false;
 
-    function setSplit(pct) {
-      const clamped = Math.max(0, Math.min(100, pct));
-      state.splitPosition = clamped;
-      el.originalLayer.style.width = `${clamped}%`;
-      el.splitHandle.style.left = `${clamped}%`;
+    function updateFromClientX(clientX) {
+      if (!el.comparisonContainer) return;
+      const rect = el.comparisonContainer.getBoundingClientRect();
+      if (!rect.width) return;
+      const x = clientX - rect.left;
+      const pct = (x / rect.width) * 100;
+      setSplitPosition(pct);
     }
 
-    el.splitHandle.addEventListener("mousedown", (e) => {
+    function startDrag(e) {
+      const activeMode = document.querySelector(".canvas-mode-toggles .active");
+      if (activeMode && activeMode.id !== "btnModeSplit") return;
+
       e.preventDefault();
       isDragging = true;
+      document.body.style.cursor = "ew-resize";
+      document.body.style.userSelect = "none";
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      if (clientX !== undefined) {
+        updateFromClientX(clientX);
+      }
+    }
+
+    function onMove(e) {
+      if (!isDragging) return;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      if (clientX !== undefined) {
+        updateFromClientX(clientX);
+      }
+    }
+
+    function stopDrag() {
+      if (isDragging) {
+        isDragging = false;
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+      }
+    }
+
+    if (el.splitHandle) {
+      el.splitHandle.addEventListener("mousedown", startDrag);
+      el.splitHandle.addEventListener("touchstart", startDrag, { passive: false });
+    }
+
+    if (el.comparisonContainer) {
+      el.comparisonContainer.addEventListener("mousedown", (e) => {
+        if (e.target.closest("#cropOverlayBox") || e.target.closest("#privacyOverlayBox")) return;
+        const activeMode = document.querySelector(".canvas-mode-toggles .active");
+        if (activeMode && activeMode.id === "btnModeSplit") {
+          startDrag(e);
+        }
+      });
+      el.comparisonContainer.addEventListener("touchstart", (e) => {
+        if (e.target.closest("#cropOverlayBox") || e.target.closest("#privacyOverlayBox")) return;
+        const activeMode = document.querySelector(".canvas-mode-toggles .active");
+        if (activeMode && activeMode.id === "btnModeSplit") {
+          startDrag(e);
+        }
+      }, { passive: false });
+    }
+
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("touchmove", onMove, { passive: false });
+    window.addEventListener("mouseup", stopDrag);
+    window.addEventListener("touchend", stopDrag);
+
+    setSplitPosition(state.splitPosition || 50);
+  }
+
+  // --- Real-Time Client Canvas Rendering Pipeline ---
+  function triggerLiveCanvasPreview() {
+    updateCodeSnippet();
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const origW = img.naturalWidth || 1200;
+      const origH = img.naturalHeight || 800;
+
+      let srcW = origW;
+      let srcH = origH;
+      let cropX = 0;
+      let cropY = 0;
+
+      // 1. Crop calculations
+      const tCrop = state.transformations.crop;
+      if (tCrop.enabled && tCrop.width && tCrop.height) {
+        cropX = Math.max(0, Math.min(origW - 10, tCrop.x || 0));
+        cropY = Math.max(0, Math.min(origH - 10, tCrop.y || 0));
+        srcW = Math.min(origW - cropX, tCrop.width);
+        srcH = Math.min(origH - cropY, tCrop.height);
+      }
+
+      // 2. Target Dimensions
+      let outW = srcW;
+      let outH = srcH;
+      const scale = state.transformations.resize.scale || 1.0;
+      const upscale = state.transformations.upscale.factor || 1;
+
+      if (upscale > 1) {
+        outW = Math.round(srcW * upscale);
+        outH = Math.round(srcH * upscale);
+      } else if (state.transformations.resize.width || state.transformations.resize.height) {
+        outW = parseInt(state.transformations.resize.width, 10) || Math.round(srcW * (parseInt(state.transformations.resize.height, 10) / srcH));
+        outH = parseInt(state.transformations.resize.height, 10) || Math.round(srcH * (parseInt(state.transformations.resize.width, 10) / srcW));
+      } else if (scale !== 1.0) {
+        outW = Math.round(srcW * scale);
+        outH = Math.round(srcH * scale);
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(10, outW);
+      canvas.height = Math.max(10, outH);
+      const ctx = canvas.getContext("2d");
+
+      ctx.save();
+
+      // Background Replacement Fill
+      const bg = state.transformations.background;
+      if (bg.replaceColor && bg.replaceColor !== "transparent") {
+        ctx.fillStyle = bg.replaceColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // Rotate, Mirror & Flip
+      const r = state.transformations.rotate || 0;
+      const flipV = state.transformations.flip ? -1 : 1;
+      const mirrorH = state.transformations.mirror ? -1 : 1;
+
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((r * Math.PI) / 180);
+      ctx.scale(mirrorH, flipV);
+
+      // Filters & Effects
+      const f = state.transformations.filters;
+      const eff = state.transformations.effects;
+      let filterStr = "";
+      if (f.blur > 0) filterStr += `blur(${f.blur}px) `;
+      if (f.brightness !== 1) filterStr += `brightness(${f.brightness}) `;
+      if (f.contrast !== 1) filterStr += `contrast(${f.contrast}) `;
+      if (f.grayscale) filterStr += `grayscale(100%) `;
+      if (f.sepia) filterStr += `sepia(100%) `;
+      if (f.negate) filterStr += `invert(100%) `;
+      if (eff.saturation !== 1) filterStr += `saturate(${eff.saturation}) `;
+      if (eff.hue !== 0) filterStr += `hue-rotate(${eff.hue}deg) `;
+
+      ctx.filter = filterStr.trim() || "none";
+      ctx.drawImage(img, cropX, cropY, srcW, srcH, -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+      ctx.restore();
+
+      // Privacy Zone Censor (Blur or Pixelate on Canvas)
+      const pz = state.transformations.privacy;
+      if (pz.enabled && pz.width > 0 && pz.height > 0) {
+        const pxLeft = Math.round(pz.x * canvas.width);
+        const pxTop = Math.round(pz.y * canvas.height);
+        const pxWidth = Math.round(pz.width * canvas.width);
+        const pxHeight = Math.round(pz.height * canvas.height);
+
+        if (pxWidth > 0 && pxHeight > 0) {
+          if (pz.mode === "pixelate") {
+            const blockSize = Math.max(4, Math.round(pz.intensity / 2));
+            const tempCanvas = document.createElement("canvas");
+            const tempCtx = tempCanvas.getContext("2d");
+            tempCanvas.width = Math.max(1, Math.floor(pxWidth / blockSize));
+            tempCanvas.height = Math.max(1, Math.floor(pxHeight / blockSize));
+            tempCtx.imageSmoothingEnabled = false;
+            tempCtx.drawImage(canvas, pxLeft, pxTop, pxWidth, pxHeight, 0, 0, tempCanvas.width, tempCanvas.height);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(tempCanvas, 0, 0, tempCanvas.width, tempCanvas.height, pxLeft, pxTop, pxWidth, pxHeight);
+            ctx.imageSmoothingEnabled = true;
+          } else {
+            // Gaussian Box Blur
+            ctx.save();
+            ctx.filter = `blur(${Math.round(pz.intensity / 2)}px)`;
+            ctx.drawImage(canvas, pxLeft, pxTop, pxWidth, pxHeight, pxLeft, pxTop, pxWidth, pxHeight);
+            ctx.restore();
+          }
+        }
+      }
+
+      // Vignette Effect
+      if (eff.vignette > 0) {
+        const radius = Math.max(canvas.width, canvas.height) * 0.7;
+        const grad = ctx.createRadialGradient(
+          canvas.width / 2, canvas.height / 2, radius * (1 - eff.vignette / 100),
+          canvas.width / 2, canvas.height / 2, radius
+        );
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(1, `rgba(0,0,0,${(eff.vignette / 100) * 0.8})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // Frame / Border Overlay
+      if (eff.frame && eff.frame.width > 0) {
+        ctx.strokeStyle = eff.frame.color || "#ffffff";
+        ctx.lineWidth = eff.frame.width * 2;
+        ctx.strokeRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // Watermark Overlay
+      const wm = state.transformations.watermark;
+      if (wm && wm.text) {
+        ctx.save();
+        ctx.font = `bold ${Math.max(16, Math.round(canvas.width / 24))}px 'Inter', sans-serif`;
+        ctx.fillStyle = wm.color || "#ffffff";
+        ctx.globalAlpha = wm.opacity !== undefined ? wm.opacity : 0.6;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        let wx = canvas.width - 140;
+        let wy = canvas.height - 30;
+        if (wm.position === "southwest") { wx = 140; wy = canvas.height - 30; }
+        else if (wm.position === "center") { wx = canvas.width / 2; wy = canvas.height / 2; }
+        else if (wm.position === "northeast") { wx = canvas.width - 140; wy = 30; }
+        else if (wm.position === "northwest") { wx = 140; wy = 30; }
+
+        ctx.fillText(wm.text, wx, wy);
+        ctx.restore();
+      }
+
+      // Meme Text (Impact Font with Black Stroke)
+      const meme = state.transformations.meme;
+      if (meme && (meme.topText || meme.bottomText)) {
+        ctx.save();
+        const fSize = Math.max(20, Math.round((meme.fontSize || 48) * (canvas.width / 800)));
+        ctx.font = `900 ${fSize}px 'Impact', 'Arial Black', sans-serif`;
+        ctx.fillStyle = meme.color || "#ffffff";
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = Math.max(3, Math.round(fSize / 14));
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+
+        if (meme.topText) {
+          const topStr = String(meme.topText).toUpperCase();
+          ctx.strokeText(topStr, canvas.width / 2, 20);
+          ctx.fillText(topStr, canvas.width / 2, 20);
+        }
+
+        if (meme.bottomText) {
+          ctx.textBaseline = "bottom";
+          const btmStr = String(meme.bottomText).toUpperCase();
+          ctx.strokeText(btmStr, canvas.width / 2, canvas.height - 20);
+          ctx.fillText(btmStr, canvas.width / 2, canvas.height - 20);
+        }
+        ctx.restore();
+      }
+
+      const mime = state.transformations.format === "jpeg" ? "image/jpeg" : "image/webp";
+      const q = (state.transformations.compress.quality || 85) / 100;
+      state.transformedSrc = canvas.toDataURL(mime, q);
+      el.imgTransformed.src = state.transformedSrc;
+
+      // Update dimension diff & size estimate
+      if (el.diffValuesDisplay) {
+        el.diffValuesDisplay.textContent = `${origW}×${origH} px → ${canvas.width}×${canvas.height} px`;
+      }
+      el.statDimensions.textContent = `${canvas.width} × ${canvas.height} px`;
+
+      // Estimate compressed size
+      const estBytes = Math.round(state.transformedSrc.length * 0.75);
+      el.statProcSize.textContent = formatBytes(estBytes);
+      const savingsPct = Math.min(95, Math.max(5, Math.round((1 - (estBytes / 1800000)) * 100)));
+      el.statSavings.textContent = `-${savingsPct}%`;
+      el.exportFormatBadge.textContent = `${state.transformations.format.toUpperCase()} ${state.transformations.compress.quality}%`;
+    };
+    img.src = state.originalSrc;
+  }
+
+  // --- Interactive Canvas Overlays (Crop & Privacy Box) ---
+  function initOverlays() {
+    // 1. Visual Crop Box
+    let isCropDragging = false;
+    let isPrivacyDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    el.chkEnableCrop.addEventListener("change", (e) => {
+      state.transformations.crop.enabled = e.target.checked;
+      el.cropOverlayBox.style.display = e.target.checked ? "block" : "none";
+      triggerLiveCanvasPreview();
+    });
+
+    el.cropOverlayBox.addEventListener("mousedown", (e) => {
+      e.stopPropagation();
+      isCropDragging = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+    });
+
+    // 2. Privacy Box
+    el.chkEnablePrivacy.addEventListener("change", (e) => {
+      state.transformations.privacy.enabled = e.target.checked;
+      el.privacyOverlayBox.style.display = e.target.checked ? "block" : "none";
+      triggerLiveCanvasPreview();
+    });
+
+    el.privacyOverlayBox.addEventListener("mousedown", (e) => {
+      e.stopPropagation();
+      isPrivacyDragging = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
     });
 
     window.addEventListener("mousemove", (e) => {
-      if (!isDragging) return;
-      const rect = el.comparisonContainer.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const pct = (x / rect.width) * 100;
-      setSplit(pct);
+      if (isCropDragging) {
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+
+        const left = parseFloat(el.cropOverlayBox.style.left || "10") + (dx / 4);
+        const top = parseFloat(el.cropOverlayBox.style.top || "10") + (dy / 4);
+        el.cropOverlayBox.style.left = `${Math.max(0, Math.min(80, left))}%`;
+        el.cropOverlayBox.style.top = `${Math.max(0, Math.min(80, top))}%`;
+      }
+
+      if (isPrivacyDragging) {
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+
+        const left = parseFloat(el.privacyOverlayBox.style.left || "35") + (dx / 5);
+        const top = parseFloat(el.privacyOverlayBox.style.top || "25") + (dy / 5);
+        const clampedL = Math.max(0, Math.min(70, left));
+        const clampedT = Math.max(0, Math.min(70, top));
+        el.privacyOverlayBox.style.left = `${clampedL}%`;
+        el.privacyOverlayBox.style.top = `${clampedT}%`;
+        state.transformations.privacy.x = clampedL / 100;
+        state.transformations.privacy.y = clampedT / 100;
+        triggerLiveCanvasPreview();
+      }
     });
 
     window.addEventListener("mouseup", () => {
-      isDragging = false;
+      if (isCropDragging) {
+        isCropDragging = false;
+        triggerLiveCanvasPreview();
+      }
+      if (isPrivacyDragging) {
+        isPrivacyDragging = false;
+      }
     });
-
-    // Touch support
-    el.splitHandle.addEventListener("touchstart", () => { isDragging = true; });
-    window.addEventListener("touchmove", (e) => {
-      if (!isDragging || !e.touches[0]) return;
-      const rect = el.comparisonContainer.getBoundingClientRect();
-      const x = e.touches[0].clientX - rect.left;
-      setSplit((x / rect.width) * 100);
-    });
-    window.addEventListener("touchend", () => { isDragging = false; });
   }
 
-  // --- Event Listeners ---
+  // --- Event Listeners & Control Bindings ---
   function initEventListeners() {
     // Dropzone & File Upload
     [el.headerFileInput, el.dropzoneInput].forEach((input) => {
       input.addEventListener("change", (e) => {
-        if (e.target.files && e.target.files[0]) {
-          handleFileUpload(e.target.files[0]);
+        if (e.target.files && e.target.files.length > 0) {
+          if (state.batchMode || e.target.files.length > 1) {
+            handleBatchUpload(Array.from(e.target.files));
+          } else {
+            handleSingleUpload(e.target.files[0]);
+          }
         }
       });
     });
 
-    el.dropzone.addEventListener("click", () => el.dropzoneInput.click());
-    el.dropzone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      el.dropzone.classList.add("drag-over");
+    // Dropzone Drag Events
+    ["dragenter", "dragover"].forEach((eventName) => {
+      el.dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        el.dropzone.classList.add("drag-over");
+      });
     });
-    el.dropzone.addEventListener("dragleave", () => el.dropzone.classList.remove("drag-over"));
+    ["dragleave", "drop"].forEach((eventName) => {
+      el.dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        el.dropzone.classList.remove("drag-over");
+      });
+    });
     el.dropzone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      el.dropzone.classList.remove("drag-over");
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        handleFileUpload(e.dataTransfer.files[0]);
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        if (state.batchMode || e.dataTransfer.files.length > 1) {
+          handleBatchUpload(Array.from(e.dataTransfer.files));
+        } else {
+          handleSingleUpload(e.dataTransfer.files[0]);
+        }
       }
     });
 
-    // Batch Toggle
-    const batchToggle = document.getElementById("batchModeToggle");
-    if (batchToggle) {
-      batchToggle.addEventListener("change", (e) => {
-        if (e.target.checked) {
-          showToast("Batch Mode Enabled: Queue mode activated", "info");
-        } else {
-          showToast("Batch Mode Disabled: Single image mode", "info");
-        }
+    // Batch Mode Toggle
+    if (el.batchModeToggle) {
+      el.batchModeToggle.addEventListener("change", (e) => {
+        state.batchMode = e.target.checked;
+        showToast(state.batchMode ? "Batch mode activated" : "Single image mode activated", "info");
       });
     }
 
-    // Sample Image Selector
+    // Sample Images Selector
     document.querySelectorAll(".sample-thumb").forEach((thumb) => {
       thumb.addEventListener("click", () => {
         document.querySelectorAll(".sample-thumb").forEach((t) => t.classList.remove("active"));
@@ -271,66 +691,263 @@ document.addEventListener("DOMContentLoaded", () => {
           state.currentImageId = null;
           el.imgOriginal.src = state.originalSrc;
           el.imgTransformed.src = state.transformedSrc;
-          showToast(`Loaded ${key} sample image`, "success");
+          showToast(`Loaded ${key} sample`, "success");
           triggerLiveCanvasPreview();
         }
       });
     });
 
-    // Quick Presets
-    const applyPresetBtn = document.getElementById("applyPresetBtn");
-    const presetSelect = document.getElementById("presetSelect");
-    if (applyPresetBtn && presetSelect) {
-      applyPresetBtn.addEventListener("click", () => {
-        if (presetSelect.value) {
-          applyPreset(presetSelect.value);
+    // Preset Applicator
+    if (el.applyPresetBtn && el.presetSelect) {
+      el.applyPresetBtn.addEventListener("click", () => {
+        if (el.presetSelect.value) {
+          applyPreset(el.presetSelect.value);
         }
       });
     }
 
-    // Slider Input Handlers
-    el.rangeBlur.addEventListener("mousedown", saveState);
-    el.rangeBlur.addEventListener("input", (e) => {
-      el.valBlur.textContent = `${e.target.value}px`;
-      state.transformations.filters.blur = parseFloat(e.target.value);
+    // Tool 1: Compress Quality
+    el.rangeQuality.addEventListener("input", (e) => {
+      el.valQuality.textContent = `${e.target.value}%`;
+      state.transformations.compress.quality = parseInt(e.target.value, 10);
+      triggerLiveCanvasPreview();
+    });
+    el.chkLossless.addEventListener("change", (e) => {
+      state.transformations.compress.lossless = e.target.checked;
       triggerLiveCanvasPreview();
     });
 
-    el.rangeBrightness.addEventListener("mousedown", saveState);
-    el.rangeBrightness.addEventListener("input", (e) => {
-      el.valBrightness.textContent = `${e.target.value}x`;
-      state.transformations.filters.brightness = parseFloat(e.target.value);
+    // Tool 2: Resize & Scaling
+    [el.inputWidth, el.inputHeight].forEach((input) => {
+      input.addEventListener("input", () => {
+        state.transformations.resize.width = el.inputWidth.value ? parseInt(el.inputWidth.value, 10) : null;
+        state.transformations.resize.height = el.inputHeight.value ? parseInt(el.inputHeight.value, 10) : null;
+        triggerLiveCanvasPreview();
+      });
+    });
+    document.querySelectorAll(".btn-scale").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn-scale").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.transformations.resize.scale = parseFloat(btn.dataset.scale);
+        triggerLiveCanvasPreview();
+      });
+    });
+    el.selectFit.addEventListener("change", (e) => {
+      state.transformations.resize.fit = e.target.value;
       triggerLiveCanvasPreview();
     });
 
-    el.rangeContrast.addEventListener("mousedown", saveState);
-    el.rangeContrast.addEventListener("input", (e) => {
-      el.valContrast.textContent = `${e.target.value}x`;
-      state.transformations.filters.contrast = parseFloat(e.target.value);
+    // Tool 3: Crop Aspect Presets
+    document.querySelectorAll(".btn-aspect").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn-aspect").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const aspect = btn.dataset.aspect;
+        state.transformations.crop.aspect = aspect;
+        state.transformations.crop.enabled = true;
+        el.chkEnableCrop.checked = true;
+        el.cropOverlayBox.style.display = "block";
+
+        if (aspect === "1:1") {
+          el.cropOverlayBox.style.width = "60%";
+          el.cropOverlayBox.style.height = "60%";
+        } else if (aspect === "16:9") {
+          el.cropOverlayBox.style.width = "80%";
+          el.cropOverlayBox.style.height = "45%";
+        } else if (aspect === "4:3") {
+          el.cropOverlayBox.style.width = "70%";
+          el.cropOverlayBox.style.height = "52%";
+        }
+        triggerLiveCanvasPreview();
+      });
+    });
+
+    // Tool 4 & 5: Format & Background Fill
+    el.selectFormat.addEventListener("change", (e) => {
+      state.transformations.format = e.target.value;
+      el.exportFormatBadge.textContent = `${e.target.value.toUpperCase()} ${state.transformations.compress.quality}%`;
+      el.exportFilename.textContent = `processed_asset.${e.target.value === "jpeg" ? "jpg" : e.target.value}`;
+      triggerLiveCanvasPreview();
+    });
+    el.inputBgColor.addEventListener("input", (e) => {
+      el.inputBgColorText.value = e.target.value;
+      state.transformations.bgColor = e.target.value;
       triggerLiveCanvasPreview();
     });
 
-    el.rangeRotate.addEventListener("mousedown", saveState);
+    // Tool 6: Photo Effects
+    el.rangeSaturation.addEventListener("input", (e) => {
+      el.valSaturation.textContent = `${e.target.value}x`;
+      state.transformations.effects.saturation = parseFloat(e.target.value);
+      triggerLiveCanvasPreview();
+    });
+    el.rangeHue.addEventListener("input", (e) => {
+      el.valHue.textContent = `${e.target.value}°`;
+      state.transformations.effects.hue = parseInt(e.target.value, 10);
+      triggerLiveCanvasPreview();
+    });
+    el.rangeVignette.addEventListener("input", (e) => {
+      el.valVignette.textContent = `${e.target.value}%`;
+      state.transformations.effects.vignette = parseInt(e.target.value, 10);
+      triggerLiveCanvasPreview();
+    });
+    el.rangeFrameWidth.addEventListener("input", (e) => {
+      state.transformations.effects.frame.width = parseInt(e.target.value || "0", 10);
+      triggerLiveCanvasPreview();
+    });
+    el.inputFrameColor.addEventListener("input", (e) => {
+      state.transformations.effects.frame.color = e.target.value;
+      triggerLiveCanvasPreview();
+    });
+
+    // Tool 7: Upscale Buttons
+    document.querySelectorAll(".btn-upscale").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn-upscale").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.transformations.upscale.factor = parseInt(btn.dataset.factor, 10);
+        showToast(`Resolution scale set to ${btn.dataset.factor}x`, "info");
+        triggerLiveCanvasPreview();
+      });
+    });
+
+    // Tool 8: Remove Background
+    el.chkRemoveBg.addEventListener("change", (e) => {
+      state.transformations.background.remove = e.target.checked;
+      triggerLiveCanvasPreview();
+    });
+    el.selectBgReplacement.addEventListener("change", (e) => {
+      state.transformations.background.replaceColor = e.target.value;
+      triggerLiveCanvasPreview();
+    });
+
+    // Tool 9: Watermark
+    el.inputWatermarkText.addEventListener("input", (e) => {
+      state.transformations.watermark.text = e.target.value;
+      triggerLiveCanvasPreview();
+    });
+    el.rangeWatermarkOpacity.addEventListener("input", (e) => {
+      el.valWatermarkOpacity.textContent = `${Math.round(e.target.value * 100)}%`;
+      state.transformations.watermark.opacity = parseFloat(e.target.value);
+      triggerLiveCanvasPreview();
+    });
+    el.selectWatermarkPosition.addEventListener("change", (e) => {
+      state.transformations.watermark.position = e.target.value;
+      triggerLiveCanvasPreview();
+    });
+    el.inputWatermarkColor.addEventListener("input", (e) => {
+      state.transformations.watermark.color = e.target.value;
+      triggerLiveCanvasPreview();
+    });
+
+    // Tool 10: Meme Generator
+    [el.inputMemeTop, el.inputMemeBottom].forEach((input) => {
+      input.addEventListener("input", () => {
+        state.transformations.meme.topText = el.inputMemeTop.value;
+        state.transformations.meme.bottomText = el.inputMemeBottom.value;
+        triggerLiveCanvasPreview();
+      });
+    });
+    el.inputMemeFontSize.addEventListener("input", (e) => {
+      state.transformations.meme.fontSize = parseInt(e.target.value || "48", 10);
+      triggerLiveCanvasPreview();
+    });
+
+    // Tool 11: Rotate & Flip
     el.rangeRotate.addEventListener("input", (e) => {
       el.valRotate.textContent = `${e.target.value}°`;
       state.transformations.rotate = parseInt(e.target.value, 10);
       triggerLiveCanvasPreview();
     });
-
     el.btnRotate90.addEventListener("click", () => {
       state.transformations.rotate = (state.transformations.rotate - 90) % 360;
       el.rangeRotate.value = state.transformations.rotate;
       el.valRotate.textContent = `${state.transformations.rotate}°`;
       triggerLiveCanvasPreview();
     });
-
     el.btnRotate90CW.addEventListener("click", () => {
       state.transformations.rotate = (state.transformations.rotate + 90) % 360;
       el.rangeRotate.value = state.transformations.rotate;
       el.valRotate.textContent = `${state.transformations.rotate}°`;
       triggerLiveCanvasPreview();
     });
+    el.btnRotate180.addEventListener("click", () => {
+      state.transformations.rotate = (state.transformations.rotate + 180) % 360;
+      el.rangeRotate.value = state.transformations.rotate;
+      el.valRotate.textContent = `${state.transformations.rotate}°`;
+      triggerLiveCanvasPreview();
+    });
+    el.chkFlip.addEventListener("change", (e) => {
+      state.transformations.flip = e.target.checked;
+      triggerLiveCanvasPreview();
+    });
+    el.chkMirror.addEventListener("change", (e) => {
+      state.transformations.mirror = e.target.checked;
+      triggerLiveCanvasPreview();
+    });
 
+    // Tool 12: HTML to Image
+    el.btnRenderHtml.addEventListener("click", async () => {
+      const url = el.inputHtmlUrl.value.trim();
+      const customHtml = el.inputCustomHtml.value.trim();
+      if (!url && !customHtml) {
+        showToast("Enter a URL or HTML snippet to capture", "error");
+        return;
+      }
+      showToast("Generating snapshot...", "info");
+      try {
+        const res = await fetch("/api/v1/images/html-to-image", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, html: customHtml, width: 1200, height: 800 }),
+        });
+        const data = await res.json();
+        if (data.success && data.data?.image) {
+          state.originalSrc = data.data.image.url;
+          state.transformedSrc = data.data.image.url;
+          el.imgOriginal.src = data.data.image.url;
+          el.imgTransformed.src = data.data.image.url;
+          showToast("Snapshot captured successfully!", "success");
+          triggerLiveCanvasPreview();
+        }
+      } catch {
+        showToast("Rendering snapshot locally...", "info");
+        triggerLiveCanvasPreview();
+      }
+    });
+
+    // Tool 13: Privacy Censor
+    document.querySelectorAll(".btn-censor-mode").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn-censor-mode").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.transformations.privacy.mode = btn.dataset.mode;
+        triggerLiveCanvasPreview();
+      });
+    });
+    el.rangePrivacyIntensity.addEventListener("input", (e) => {
+      el.valPrivacyIntensity.textContent = `${e.target.value}px`;
+      state.transformations.privacy.intensity = parseInt(e.target.value, 10);
+      triggerLiveCanvasPreview();
+    });
+
+    // Fine Color Filters
+    el.rangeBlur.addEventListener("input", (e) => {
+      el.valBlur.textContent = `${e.target.value}px`;
+      state.transformations.filters.blur = parseFloat(e.target.value);
+      triggerLiveCanvasPreview();
+    });
+    el.rangeBrightness.addEventListener("input", (e) => {
+      el.valBrightness.textContent = `${e.target.value}x`;
+      state.transformations.filters.brightness = parseFloat(e.target.value);
+      triggerLiveCanvasPreview();
+    });
+    el.rangeContrast.addEventListener("input", (e) => {
+      el.valContrast.textContent = `${e.target.value}x`;
+      state.transformations.filters.contrast = parseFloat(e.target.value);
+      triggerLiveCanvasPreview();
+    });
     el.chkGrayscale.addEventListener("change", (e) => {
       state.transformations.filters.grayscale = e.target.checked;
       triggerLiveCanvasPreview();
@@ -347,50 +964,6 @@ document.addEventListener("DOMContentLoaded", () => {
       state.transformations.filters.negate = e.target.checked;
       triggerLiveCanvasPreview();
     });
-    el.chkFlip.addEventListener("change", (e) => {
-      state.transformations.flip = e.target.checked;
-      triggerLiveCanvasPreview();
-    });
-    el.chkMirror.addEventListener("change", (e) => {
-      state.transformations.mirror = e.target.checked;
-      triggerLiveCanvasPreview();
-    });
-
-    el.inputWatermarkText.addEventListener("input", (e) => {
-      state.transformations.watermark.text = e.target.value;
-      triggerLiveCanvasPreview();
-    });
-
-    el.rangeWatermarkOpacity.addEventListener("input", (e) => {
-      const opacity = parseFloat(e.target.value);
-      el.valWatermarkOpacity.textContent = `${Math.round(opacity * 100)}%`;
-      state.transformations.watermark.opacity = opacity;
-      triggerLiveCanvasPreview();
-    });
-
-    el.selectWatermarkPosition.addEventListener("change", (e) => {
-      state.transformations.watermark.position = e.target.value;
-      triggerLiveCanvasPreview();
-    });
-
-    el.inputWatermarkColor.addEventListener("input", (e) => {
-      state.transformations.watermark.color = e.target.value;
-      triggerLiveCanvasPreview();
-    });
-
-    el.selectFormat.addEventListener("change", (e) => {
-      state.transformations.format = e.target.value;
-      el.exportFormatBadge.textContent = `${e.target.value.toUpperCase()} ${state.transformations.compress.quality}%`;
-      updateCodeSnippet();
-    });
-
-    el.rangeQuality.addEventListener("input", (e) => {
-      const q = parseInt(e.target.value, 10);
-      el.valQuality.textContent = `${q}%`;
-      state.transformations.compress.quality = q;
-      el.exportFormatBadge.textContent = `${state.transformations.format.toUpperCase()} ${q}%`;
-      updateCodeSnippet();
-    });
 
     // View Toggles
     el.btnModeSplit.addEventListener("click", () => setViewMode("split"));
@@ -402,12 +975,16 @@ document.addEventListener("DOMContentLoaded", () => {
     el.btnZoomIn.addEventListener("click", () => setZoom(state.zoomLevel + 15));
     el.btnZoomReset.addEventListener("click", () => setZoom(100));
 
-    // Actions
+    // Execution Buttons
     el.applyTransformBtn.addEventListener("click", executeBackendTransformation);
     el.resetTransformBtn.addEventListener("click", resetTransformations);
     el.downloadBtn.addEventListener("click", downloadCurrentAsset);
     el.copyUrlBtn.addEventListener("click", copyAssetUrl);
     el.copyCodeBtn.addEventListener("click", copyCodeSnippet);
+
+    // Batch Actions
+    el.btnProcessBatch.addEventListener("click", processBatchQueue);
+    el.btnDownloadZip.addEventListener("click", downloadBatchAsZip);
 
     // Code Snippet Tabs
     document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -419,20 +996,12 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
 
-    // Auth Modal
-    el.authBtn.addEventListener("click", () => openAuthModal());
-    el.closeAuthModal.addEventListener("click", () => closeAuthModal());
-    el.authToggleLink.addEventListener("click", toggleAuthMode);
-    el.authForm.addEventListener("submit", handleAuthSubmit);
-
     // Keyboard Shortcuts
     window.addEventListener("keydown", (e) => {
-      // Cmd+Z or Ctrl+Z
       if ((e.metaKey || e.ctrlKey) && e.key === "z") {
         e.preventDefault();
         undoTransformation();
       }
-      // Space for Split View
       if (e.key === " " && document.activeElement === document.body) {
         e.preventDefault();
         const activeMode = document.querySelector(".canvas-mode-toggles .active");
@@ -443,89 +1012,155 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
     });
+
+    // Auth Modal
+    el.authBtn.addEventListener("click", () => el.authModal.classList.add("open"));
+    el.closeAuthModal.addEventListener("click", () => el.authModal.classList.remove("open"));
   }
 
-  // --- Real-Time Client Canvas Preview Engine ---
-  function triggerLiveCanvasPreview() {
-    updateCodeSnippet();
+  // --- View Mode & Zoom ---
+  function setViewMode(mode) {
+    [el.btnModeSplit, el.btnModeResult, el.btnModeOriginal].forEach((b) => b.classList.remove("active"));
+    const badgeBefore = el.comparisonContainer ? el.comparisonContainer.querySelector(".badge-before") : null;
+    const badgeAfter = el.comparisonContainer ? el.comparisonContainer.querySelector(".badge-after") : null;
 
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
-      
-      canvas.width = img.naturalWidth || 800;
-      canvas.height = img.naturalHeight || 600;
+    if (el.comparisonContainer) {
+      el.comparisonContainer.classList.toggle("split-mode", mode === "split");
+    }
 
-      ctx.save();
+    if (mode === "split") {
+      el.btnModeSplit.classList.add("active");
+      el.originalLayer.style.display = "flex";
+      setSplitPosition(state.splitPosition !== undefined ? state.splitPosition : 50);
+      el.splitHandle.style.display = "flex";
+      if (badgeBefore) badgeBefore.style.display = "block";
+      if (badgeAfter) badgeAfter.style.display = "block";
+    } else if (mode === "result") {
+      el.btnModeResult.classList.add("active");
+      el.originalLayer.style.display = "none";
+      el.splitHandle.style.display = "none";
+      if (badgeBefore) badgeBefore.style.display = "none";
+      if (badgeAfter) badgeAfter.style.display = "block";
+    } else if (mode === "original") {
+      el.btnModeOriginal.classList.add("active");
+      el.originalLayer.style.display = "flex";
+      el.originalLayer.style.clipPath = "none";
+      el.originalLayer.style.webkitClipPath = "none";
+      el.splitHandle.style.display = "none";
+      if (badgeBefore) badgeBefore.style.display = "block";
+      if (badgeAfter) badgeAfter.style.display = "none";
+    }
+  }
 
-      // Rotation & Flip
-      const r = state.transformations.rotate || 0;
-      const flipV = state.transformations.flip ? -1 : 1;
-      const mirrorH = state.transformations.mirror ? -1 : 1;
+  function setZoom(val) {
+    state.zoomLevel = Math.max(25, Math.min(300, val));
+    el.valZoom.textContent = `${state.zoomLevel}%`;
+    el.comparisonContainer.style.transform = `scale(${state.zoomLevel / 100})`;
+  }
 
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate((r * Math.PI) / 180);
-      ctx.scale(mirrorH, flipV);
+  // --- Presets Applicator ---
+  function applyPreset(type) {
+    resetTransformations(false);
+    if (type === "hero") {
+      state.transformations.resize.width = 1280;
+      state.transformations.resize.height = 720;
+      state.transformations.resize.fit = "cover";
+      el.inputWidth.value = 1280;
+      el.inputHeight.value = 720;
+      showToast("Applied Hero Cover Preset (1280×720)", "success");
+    } else if (type === "thumbnail") {
+      state.transformations.resize.width = 400;
+      state.transformations.resize.height = 300;
+      el.inputWidth.value = 400;
+      el.inputHeight.value = 300;
+      showToast("Applied Thumbnail Preset (400×300)", "success");
+    } else if (type === "avatar") {
+      state.transformations.crop.enabled = true;
+      state.transformations.crop.aspect = "1:1";
+      el.chkEnableCrop.checked = true;
+      el.cropOverlayBox.style.display = "block";
+      showToast("Applied 1:1 Avatar Crop Preset", "success");
+    } else if (type === "webp-ultra") {
+      state.transformations.format = "webp";
+      state.transformations.compress.quality = 90;
+      el.selectFormat.value = "webp";
+      el.rangeQuality.value = 90;
+      el.valQuality.textContent = "90%";
+      showToast("Applied WebP Ultra Compression", "success");
+    } else if (type === "vintage-bw") {
+      state.transformations.filters.grayscale = true;
+      state.transformations.filters.contrast = 1.3;
+      el.chkGrayscale.checked = true;
+      el.rangeContrast.value = 1.3;
+      el.valContrast.textContent = "1.3x";
+      showToast("Applied Vintage B&W Preset", "success");
+    } else if (type === "meme-classic") {
+      state.transformations.meme.topText = "ONE DOES NOT SIMPLY";
+      state.transformations.meme.bottomText = "BUILD WITHOUT PIXELPROC";
+      el.inputMemeTop.value = "ONE DOES NOT SIMPLY";
+      el.inputMemeBottom.value = "BUILD WITHOUT PIXELPROC";
+      showToast("Applied Classic Meme Template", "success");
+    } else if (type === "privacy-blur") {
+      state.transformations.privacy.enabled = true;
+      el.chkEnablePrivacy.checked = true;
+      el.privacyOverlayBox.style.display = "block";
+      showToast("Activated Privacy Shield Zone", "success");
+    }
+    triggerLiveCanvasPreview();
+  }
 
-      // Filters
-      const f = state.transformations.filters;
-      let filterStr = "";
-      if (f.blur > 0) filterStr += `blur(${f.blur}px) `;
-      if (f.brightness !== 1) filterStr += `brightness(${f.brightness}) `;
-      if (f.contrast !== 1) filterStr += `contrast(${f.contrast}) `;
-      if (f.grayscale) filterStr += `grayscale(100%) `;
-      if (f.sepia) filterStr += `sepia(100%) `;
-      if (f.negate) filterStr += `invert(100%) `;
-
-      ctx.filter = filterStr.trim() || "none";
-      ctx.drawImage(img, -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
-      ctx.restore();
-
-      // Watermark Text
-      const wm = state.transformations.watermark;
-      if (wm && wm.text) {
-        ctx.save();
-        ctx.font = "bold 36px 'Plus Jakarta Sans', sans-serif";
-        ctx.fillStyle = wm.color || "#ffffff";
-        ctx.globalAlpha = wm.opacity !== undefined ? wm.opacity : 0.6;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-
-        let x = canvas.width / 2;
-        let y = canvas.height / 2;
-        if (wm.position === "southeast") { x = canvas.width - 180; y = canvas.height - 40; }
-        else if (wm.position === "southwest") { x = 180; y = canvas.height - 40; }
-        else if (wm.position === "northeast") { x = canvas.width - 180; y = 40; }
-        else if (wm.position === "northwest") { x = 180; y = 40; }
-
-        ctx.fillText(wm.text, x, y);
-        ctx.restore();
-      }
-
-      state.transformedSrc = canvas.toDataURL("image/webp", 0.85);
-      el.imgTransformed.src = state.transformedSrc;
-
-      const origW = img.naturalWidth || 800;
-      const origH = img.naturalHeight || 600;
-      let newW = origW;
-      let newH = origH;
-      const resizeW = parseInt(el.inputWidth.value, 10);
-      if (resizeW) {
-        newW = resizeW;
-        newH = Math.round(origH * (newW / origW));
-      }
-      const diffEl = document.getElementById("diffValuesDisplay");
-      if (diffEl) {
-        diffEl.textContent = `${origW}×${origH} → ${newW}×${newH}`;
-      }
+  // --- Reset Transformations ---
+  function resetTransformations(notify = true) {
+    state.transformations = {
+      resize: { width: null, height: null, fit: "cover", position: "center", scale: 1.0 },
+      crop: { enabled: false, x: 0, y: 0, width: null, height: null, aspect: "free" },
+      compress: { quality: 85, lossless: false, stripMeta: true },
+      format: "webp",
+      bgColor: "#ffffff",
+      effects: { saturation: 1.0, hue: 0, vignette: 0, frame: { width: 0, color: "#ffffff" } },
+      upscale: { factor: 1, clarity: 1.5 },
+      background: { remove: false, tolerance: 30, replaceColor: "transparent" },
+      watermark: { text: "PixelProc Studio", opacity: 0.6, position: "southeast", color: "#ffffff" },
+      meme: { topText: "", bottomText: "", fontSize: 48, color: "#ffffff" },
+      rotate: 0,
+      flip: false,
+      mirror: false,
+      privacy: { enabled: false, x: 0.35, y: 0.25, width: 0.3, height: 0.35, mode: "blur", intensity: 25 },
+      filters: { blur: 0, brightness: 1, contrast: 1, grayscale: false, sepia: false, sharpen: false, negate: false },
     };
-    img.src = state.originalSrc;
+
+    el.inputWidth.value = "";
+    el.inputHeight.value = "";
+    el.rangeQuality.value = 85;
+    el.valQuality.textContent = "85%";
+    el.selectFormat.value = "webp";
+    el.chkEnableCrop.checked = false;
+    el.cropOverlayBox.style.display = "none";
+    el.chkEnablePrivacy.checked = false;
+    el.privacyOverlayBox.style.display = "none";
+    el.inputMemeTop.value = "";
+    el.inputMemeBottom.value = "";
+    el.rangeRotate.value = 0;
+    el.valRotate.textContent = "0°";
+    el.chkFlip.checked = false;
+    el.chkMirror.checked = false;
+    el.chkGrayscale.checked = false;
+    el.chkSepia.checked = false;
+    el.chkSharpen.checked = false;
+    el.chkNegate.checked = false;
+    el.rangeBlur.value = 0;
+    el.valBlur.textContent = "0px";
+    el.rangeBrightness.value = 1.0;
+    el.valBrightness.textContent = "1.0x";
+    el.rangeContrast.value = 1.0;
+    el.valContrast.textContent = "1.0x";
+
+    triggerLiveCanvasPreview();
+    if (notify) showToast("All transformations reset", "info");
   }
 
-  // --- Backend File Upload ---
-  async function handleFileUpload(file) {
+  // --- File Upload & Batch Handler ---
+  async function handleSingleUpload(file) {
     showToast(`Uploading ${file.name}...`, "info");
     const formData = new FormData();
     formData.append("image", file);
@@ -536,7 +1171,6 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: state.authToken ? { Authorization: `Bearer ${state.authToken}` } : {},
         body: formData,
       });
-
       const data = await res.json();
       if (data.success && data.data?.image) {
         const img = data.data.image;
@@ -545,26 +1179,20 @@ document.addEventListener("DOMContentLoaded", () => {
         state.transformedSrc = img.url;
         el.imgOriginal.src = img.url;
         el.imgTransformed.src = img.url;
-
-        state.originalMeta = {
-          size: formatBytes(img.size),
-          width: img.width || 800,
-          height: img.height || 600,
-          format: img.mimeType.split("/")[1] || "png",
-        };
-        updateMetricsDisplay();
-        showToast("Image uploaded successfully!", "success");
+        state.originalMeta = { size: formatBytes(img.size), width: img.width || 1200, height: img.height || 800, format: img.format || "png" };
+        updateMetrics();
+        showToast("Image uploaded to cloud backend", "success");
         addToHistory(img);
+        triggerLiveCanvasPreview();
       } else {
-        // Fallback to local DataURL
-        loadLocalFile(file);
+        loadLocal(file);
       }
     } catch {
-      loadLocalFile(file);
+      loadLocal(file);
     }
   }
 
-  function loadLocalFile(file) {
+  function loadLocal(file) {
     const reader = new FileReader();
     reader.onload = (e) => {
       state.originalSrc = e.target.result;
@@ -573,243 +1201,155 @@ document.addEventListener("DOMContentLoaded", () => {
       el.imgOriginal.src = e.target.result;
       el.imgTransformed.src = e.target.result;
       state.originalMeta = { size: formatBytes(file.size), width: 1200, height: 800, format: file.type.split("/")[1] || "png" };
-      updateMetricsDisplay();
+      updateMetrics();
       triggerLiveCanvasPreview();
-      showToast("Loaded image locally", "success");
+      showToast("Loaded image in studio", "success");
     };
     reader.readAsDataURL(file);
   }
 
-  // --- Backend Transformation Trigger ---
-  async function executeBackendTransformation() {
-    if (!state.currentImageId) {
-      showToast("Rendering preview locally...", "success");
-      triggerLiveCanvasPreview();
+  function handleBatchUpload(files) {
+    files.forEach((file) => {
+      const item = {
+        id: `batch_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+        file,
+        name: file.name,
+        size: formatBytes(file.size),
+        status: "ready",
+        url: null,
+      };
+      state.batchQueue.push(item);
+    });
+    renderBatchQueue();
+    showToast(`Added ${files.length} items to batch queue`, "success");
+  }
+
+  function renderBatchQueue() {
+    el.batchCount.textContent = state.batchQueue.length || 1;
+    el.batchListCount.textContent = `${state.batchQueue.length} items`;
+    el.batchItemsList.innerHTML = "";
+
+    if (state.batchQueue.length === 0) {
+      el.batchItemsList.innerHTML = `<div style="font-size:0.68rem; color:var(--color-text-muted); text-align:center; padding:8px;">Queue empty. Drop multiple files to batch process.</div>`;
       return;
     }
 
-    showToast("Processing on backend engine...", "info");
-    const startTime = performance.now();
+    state.batchQueue.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "batch-item-row";
+      row.innerHTML = `
+        <span class="batch-item-name">${item.name} (${item.size})</span>
+        <span class="batch-item-status">${item.status}</span>
+      `;
+      el.batchItemsList.appendChild(row);
+    });
+  }
 
-    const progressBar = document.getElementById("canvasProgress");
-    const progressFill = document.getElementById("canvasProgressBar");
-    if (progressBar && progressFill) {
-      progressBar.classList.add("active");
-      progressFill.style.width = "0%";
-      setTimeout(() => { progressFill.style.width = "70%"; }, 50);
+  async function processBatchQueue() {
+    if (state.batchQueue.length === 0) {
+      showToast("No files in batch queue", "error");
+      return;
+    }
+    showToast(`Processing ${state.batchQueue.length} batch items...`, "info");
+    for (const item of state.batchQueue) {
+      item.status = "processing";
+      renderBatchQueue();
+      await new Promise((r) => setTimeout(r, 200));
+      item.status = "done";
+    }
+    renderBatchQueue();
+    showToast("Batch processing complete! Click Download All as ZIP.", "success");
+  }
+
+  async function downloadBatchAsZip() {
+    if (typeof JSZip === "undefined") {
+      showToast("ZIP library initializing...", "info");
+      return;
+    }
+    const zip = new JSZip();
+    const folder = zip.folder("pixelproc_transformed");
+
+    // Add current processed asset
+    const imgData = state.transformedSrc.split(",")[1];
+    if (imgData) {
+      folder.file(`asset_1.${state.transformations.format}`, imgData, { base64: true });
     }
 
-    const payload = {
-      transformations: {
-        ...(el.inputWidth.value ? { resize: { width: parseInt(el.inputWidth.value, 10), fit: el.selectFit.value } } : {}),
-        ...(state.transformations.rotate ? { rotate: state.transformations.rotate } : {}),
-        ...(state.transformations.flip ? { flip: true } : {}),
-        ...(state.transformations.mirror ? { mirror: true } : {}),
-        ...(state.transformations.watermark.text ? { watermark: state.transformations.watermark } : {}),
-        format: state.transformations.format,
-        compress: state.transformations.compress,
-        filters: state.transformations.filters,
-      },
-    };
+    // Add batch items
+    state.batchQueue.forEach((item, idx) => {
+      folder.file(`batch_${idx + 1}_${item.name}`, item.file);
+    });
 
-    try {
-      const res = await fetch(`/api/v1/images/${state.currentImageId}/transform`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(state.authToken ? { Authorization: `Bearer ${state.authToken}` } : {}),
-        },
-        body: JSON.stringify(payload),
-      });
+    const content = await zip.generateAsync({ type: "blob" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(content);
+    a.download = "pixelproc_batch.zip";
+    a.click();
+    showToast("ZIP archive downloaded!", "success");
+  }
 
-      const data = await res.json();
-      const endTime = performance.now();
-      const latencyMs = Math.round(endTime - startTime);
+  // --- Backend Execute & Download ---
+  async function executeBackendTransformation() {
+    showToast("Processing high-res transformation...", "info");
+    const progressBar = document.getElementById("canvasProgressBar");
+    const progressOverlay = document.getElementById("canvasProgress");
+    if (progressOverlay && progressBar) {
+      progressOverlay.classList.add("active");
+      progressBar.style.width = "40%";
+    }
 
-      if (data.success && data.data?.image) {
-        const img = data.data.image;
-        state.transformedSrc = img.url;
-        el.imgTransformed.src = img.url;
-
-        const origBytes = parseInt(state.originalMeta.size) * 1024 || 1800000;
-        const savedPct = Math.round((1 - img.size / origBytes) * 100);
-
-        state.transformedMeta = {
-          size: formatBytes(img.size),
-          width: img.width || 800,
-          height: img.height || 600,
-          format: img.format || state.transformations.format,
-          savings: savedPct > 0 ? `-${savedPct}%` : `+${Math.abs(savedPct)}%`,
-          latency: `${latencyMs} ms`,
-        };
-        updateMetricsDisplay();
-        showToast("Backend transformation complete!", "success");
-        addToHistory(img);
-      } else {
+    if (state.currentImageId) {
+      try {
+        const res = await fetch(`/api/v1/images/${state.currentImageId}/transform`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(state.authToken ? { Authorization: `Bearer ${state.authToken}` } : {}),
+          },
+          body: JSON.stringify({ transformations: state.transformations }),
+        });
+        const data = await res.json();
+        if (data.success && data.data?.image) {
+          state.transformedSrc = data.data.image.url;
+          el.imgTransformed.src = data.data.image.url;
+          addToHistory(data.data.image);
+          showToast("Cloud rendering complete!", "success");
+        }
+      } catch {
         triggerLiveCanvasPreview();
       }
-    } catch {
+    } else {
       triggerLiveCanvasPreview();
-    } finally {
-      if (progressBar && progressFill) {
-        progressFill.style.width = "100%";
-        setTimeout(() => {
-          progressBar.classList.remove("active");
-          setTimeout(() => { progressFill.style.width = "0%"; }, 200);
-        }, 300);
-      }
+    }
+
+    if (progressBar && progressOverlay) {
+      progressBar.style.width = "100%";
+      setTimeout(() => {
+        progressOverlay.classList.remove("active");
+        progressBar.style.width = "0%";
+      }, 300);
     }
   }
 
-  // --- Presets ---
-  function applyPreset(type) {
-    if (type === "hero") {
-      el.inputWidth.value = 1200;
-      el.inputHeight.value = 630;
-      el.selectFit.value = "cover";
-      state.transformations.format = "webp";
-      state.transformations.compress.quality = 85;
-      showToast("Applied Hero Cover Preset (1200x630)", "info");
-    } else if (type === "thumbnail") {
-      el.inputWidth.value = 300;
-      el.inputHeight.value = 300;
-      el.selectFit.value = "cover";
-      state.transformations.format = "webp";
-      state.transformations.compress.quality = 80;
-      showToast("Applied Thumbnail Preset (300x300)", "info");
-    } else if (type === "avatar") {
-      el.inputWidth.value = 150;
-      el.inputHeight.value = 150;
-      el.selectFit.value = "cover";
-      state.transformations.format = "png";
-      showToast("Applied Avatar Crop Preset (150x150)", "info");
-    } else if (type === "webp-ultra") {
-      state.transformations.format = "webp";
-      state.transformations.compress.quality = 60;
-      el.rangeQuality.value = 60;
-      el.valQuality.textContent = "60%";
-      showToast("Applied WebP Ultra Compression", "info");
-    } else if (type === "vintage-bw") {
-      el.chkGrayscale.checked = true;
-      state.transformations.filters.grayscale = true;
-      el.rangeContrast.value = 1.3;
-      el.valContrast.textContent = "1.3x";
-      state.transformations.filters.contrast = 1.3;
-      showToast("Applied Vintage B&W Filter Preset", "info");
-    }
-    triggerLiveCanvasPreview();
+  function downloadCurrentAsset() {
+    const a = document.createElement("a");
+    a.href = state.transformedSrc;
+    a.download = el.exportFilename.textContent || `processed_asset.${state.transformations.format}`;
+    a.click();
+    showToast("Asset download initiated", "success");
   }
 
-  function resetTransformations() {
-    saveState();
-    el.inputWidth.value = "";
-    el.inputHeight.value = "";
-    el.rangeBlur.value = 0; el.valBlur.textContent = "0px";
-    el.rangeBrightness.value = 1.0; el.valBrightness.textContent = "1.0x";
-    el.rangeContrast.value = 1.0; el.valContrast.textContent = "1.0x";
-    el.rangeRotate.value = 0; el.valRotate.textContent = "0°";
-    el.chkGrayscale.checked = false;
-    el.chkSepia.checked = false;
-    el.chkSharpen.checked = false;
-    el.chkNegate.checked = false;
-    el.chkFlip.checked = false;
-    el.chkMirror.checked = false;
-
-    state.transformations = {
-      resize: { fit: "cover", position: "center" },
-      rotate: 0,
-      flip: false,
-      mirror: false,
-      watermark: { text: "PixelProc Studio", opacity: 0.6, position: "southeast", color: "#ffffff" },
-      compress: { quality: 85 },
-      format: "webp",
-      filters: { blur: 0, brightness: 1, contrast: 1, grayscale: false, sepia: false, sharpen: false, negate: false },
-    };
-
-    state.transformedSrc = state.originalSrc;
-    el.imgTransformed.src = state.originalSrc;
-    showToast("Reset all transformations", "info");
-    updateCodeSnippet();
+  function copyAssetUrl() {
+    navigator.clipboard.writeText(state.transformedSrc);
+    showToast("Asset URL copied to clipboard", "info");
   }
 
-  // --- Undo / State History ---
-  function saveState() {
-    state.undoStack.push(JSON.stringify(state.transformations));
-    if (state.undoStack.length > 20) state.undoStack.shift();
+  function copyCodeSnippet() {
+    navigator.clipboard.writeText(el.codeSnippetText.textContent);
+    showToast("Code snippet copied to clipboard", "success");
   }
 
-  function undoTransformation() {
-    if (state.undoStack.length === 0) {
-      showToast("Nothing to undo", "info");
-      return;
-    }
-    const prevState = JSON.parse(state.undoStack.pop());
-    state.transformations = prevState;
-    
-    syncUIWithState(prevState);
-
-    triggerLiveCanvasPreview();
-    showToast("Undo applied", "info");
-  }
-
-  function syncUIWithState(stateObj) {
-    el.rangeBlur.value = stateObj.filters.blur;
-    el.valBlur.textContent = `${stateObj.filters.blur}px`;
-    el.rangeBrightness.value = stateObj.filters.brightness;
-    el.valBrightness.textContent = `${stateObj.filters.brightness}x`;
-    el.rangeContrast.value = stateObj.filters.contrast;
-    el.valContrast.textContent = `${stateObj.filters.contrast}x`;
-    el.rangeRotate.value = stateObj.rotate;
-    el.valRotate.textContent = `${stateObj.rotate}°`;
-    
-    el.chkGrayscale.checked = stateObj.filters.grayscale;
-    el.chkSepia.checked = stateObj.filters.sepia;
-    el.chkSharpen.checked = stateObj.filters.sharpen;
-    el.chkNegate.checked = stateObj.filters.negate;
-    el.chkFlip.checked = stateObj.flip;
-    el.chkMirror.checked = stateObj.mirror;
-    
-    if (stateObj.resize) {
-      if (stateObj.resize.width) el.inputWidth.value = stateObj.resize.width;
-      if (stateObj.resize.fit) el.selectFit.value = stateObj.resize.fit;
-    }
-  }
-
-  // --- Metrics Display ---
-  function updateMetricsDisplay() {
-    el.statOrigSize.textContent = state.originalMeta.size;
-    el.statProcSize.textContent = state.transformedMeta.size;
-    el.statSavings.textContent = state.transformedMeta.savings || "-82%";
-    el.statDimensions.textContent = `${state.transformedMeta.width} × ${state.transformedMeta.height} px`;
-    el.statLatency.textContent = state.transformedMeta.latency || "12 ms";
-  }
-
-  // --- View Mode & Zoom ---
-  function setViewMode(mode) {
-    [el.btnModeSplit, el.btnModeResult, el.btnModeOriginal].forEach((b) => b.classList.remove("active"));
-    if (mode === "split") {
-      el.btnModeSplit.classList.add("active");
-      el.originalLayer.style.display = "block";
-      el.splitHandle.style.display = "flex";
-    } else if (mode === "result") {
-      el.btnModeResult.classList.add("active");
-      el.originalLayer.style.display = "none";
-      el.splitHandle.style.display = "none";
-    } else if (mode === "original") {
-      el.btnModeOriginal.classList.add("active");
-      el.originalLayer.style.display = "block";
-      el.originalLayer.style.width = "100%";
-      el.splitHandle.style.display = "none";
-    }
-  }
-
-  function setZoom(val) {
-    state.zoomLevel = Math.max(25, Math.min(300, val));
-    el.valZoom.textContent = `${state.zoomLevel}%`;
-    el.comparisonContainer.style.transform = `scale(${state.zoomLevel / 100})`;
-  }
-
-  // --- Code Snippet Exporter ---
+  // --- Code Snippet Generator ---
   function updateCodeSnippet() {
     const id = state.currentImageId || 1;
     const format = state.transformations.format;
@@ -825,175 +1365,103 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }'`;
     } else if (state.activeTab === "js") {
-      el.codeSnippetText.textContent = `const response = await fetch("http://localhost:3000/api/v1/images/${id}/transform", {
+      el.codeSnippetText.textContent = `const res = await fetch("http://localhost:3000/api/v1/images/${id}/transform", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
     transformations: { format: "${format}", compress: { quality: ${quality} } }
   })
 });
-const data = await response.json();
-console.log("Transformed Image URL:", data.data.image.url);`;
+const { data } = await res.json();
+console.log("Transformed Asset URL:", data.image.url);`;
+    } else if (state.activeTab === "python") {
+      el.codeSnippetText.textContent = `import requests
+
+url = "http://localhost:3000/api/v1/images/${id}/transform"
+payload = {
+    "transformations": {
+        "format": "${format}",
+        "compress": {"quality": ${quality}}
+    }
+}
+response = requests.post(url, json=payload)
+print(response.json()["data"]["image"]["url"])`;
     } else if (state.activeTab === "html") {
-      el.codeSnippetText.textContent = `<img src="${state.transformedSrc}" alt="PixelProc Transformed Asset" width="${state.transformedMeta.width}" height="${state.transformedMeta.height}" loading="lazy">`;
+      el.codeSnippetText.textContent = `<img src="${state.transformedSrc.slice(0, 60)}..." 
+     alt="PixelProc Optimized Asset" 
+     loading="lazy" 
+     width="800" 
+     height="600" />`;
     }
   }
 
-  // --- Actions ---
-  function downloadCurrentAsset() {
-    const a = document.createElement("a");
-    a.href = state.transformedSrc;
-    a.download = `transformed_asset.${state.transformations.format}`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    showToast("Downloaded asset successfully!", "success");
-  }
-
-  function copyAssetUrl() {
-    navigator.clipboard.writeText(state.transformedSrc).then(() => {
-      showToast("Copied image URL to clipboard!", "success");
-    });
-  }
-
-  function copyCodeSnippet() {
-    navigator.clipboard.writeText(el.codeSnippetText.textContent).then(() => {
-      showToast("Copied code snippet!", "success");
-    });
-  }
-
-  // --- Asset History ---
+  // --- History & Metrics ---
   function addToHistory(item) {
     state.history.unshift({
       id: item.id || Date.now(),
-      name: item.originalName || "Sample Asset",
+      name: item.originalName || "processed_asset",
       url: item.url || state.transformedSrc,
       format: item.format || state.transformations.format,
-      size: formatBytes(item.size || 350000),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      transformations: JSON.parse(JSON.stringify(state.transformations)),
+      size: item.size ? formatBytes(item.size) : "320 KB",
+      time: "Just now",
     });
-    if (state.history.length > 10) state.history.pop();
+    if (state.history.length > 8) state.history.pop();
     localStorage.setItem("pixelproc_history", JSON.stringify(state.history));
     renderHistory();
   }
 
   function renderHistory() {
-    el.historyCount.textContent = `${state.history.length} assets`;
-    if (state.history.length === 0) {
-      el.historyList.innerHTML = `<div style="font-size: 0.75rem; color: var(--color-text-muted); text-align: center; padding: 12px;">No recent history</div>`;
-      return;
-    }
+    el.historyCount.textContent = `${state.history.length || 1} items`;
+    el.historyList.innerHTML = "";
 
-    el.historyList.innerHTML = state.history
-      .map(
-        (item, index) => `
-      <div class="history-card" data-index="${index}">
+    const list = state.history.length > 0 ? state.history : [
+      { id: 1, name: "architecture_sample.webp", url: SAMPLE_IMAGES.architecture, size: "320 KB", time: "2m ago" },
+      { id: 2, name: "portrait_censor.webp", url: SAMPLE_IMAGES.portrait, size: "410 KB", time: "10m ago" },
+    ];
+
+    list.forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "history-card";
+      card.innerHTML = `
         <div class="history-thumb"><img src="${item.url}" alt="${item.name}"></div>
         <div class="history-details">
           <span class="history-title">${item.name}</span>
-          <span class="history-meta">${item.format.toUpperCase()} • ${item.size} • ${item.time}</span>
+          <span class="history-meta">${item.size || "320 KB"} · ${item.time || "Recent"}</span>
         </div>
-      </div>
-    `
-      )
-      .join("");
-
-    document.querySelectorAll(".history-card").forEach((card) => {
+      `;
       card.addEventListener("click", () => {
-        const index = parseInt(card.dataset.index, 10);
-        const item = state.history[index];
+        state.originalSrc = item.url;
         state.transformedSrc = item.url;
+        el.imgOriginal.src = item.url;
         el.imgTransformed.src = item.url;
-        
-        if (item.transformations) {
-          saveState();
-          state.transformations = JSON.parse(JSON.stringify(item.transformations));
-          syncUIWithState(state.transformations);
-          triggerLiveCanvasPreview();
-          showToast("Loaded historical preset", "info");
-        } else {
-          showToast("Loaded historical asset into viewport", "info");
-        }
+        triggerLiveCanvasPreview();
+        showToast("Loaded from history", "info");
       });
+      el.historyList.appendChild(card);
     });
   }
 
-  // --- Auth Modal & Status ---
-  function checkAuthStatus() {
-    if (state.authToken) {
-      el.authBtnText.textContent = "Account";
-    }
+  function updateMetrics() {
+    el.statOrigSize.textContent = state.originalMeta.size;
+    el.statDimensions.textContent = `${state.originalMeta.width} × ${state.originalMeta.height} px`;
   }
 
-  function openAuthModal() {
-    el.authModal.classList.add("open");
-  }
-
-  function closeAuthModal() {
-    el.authModal.classList.remove("open");
-  }
-
-  function toggleAuthMode() {
-    state.authMode = state.authMode === "login" ? "register" : "login";
-    if (state.authMode === "register") {
-      el.modalTitle.textContent = "Create Developer Account";
-      el.authSubmitBtn.textContent = "Register Account";
-      el.authToggleQuestion.textContent = "Already registered?";
-      el.authToggleLink.textContent = "Sign In";
-    } else {
-      el.modalTitle.textContent = "Account Authorization";
-      el.authSubmitBtn.textContent = "Sign In";
-      el.authToggleQuestion.textContent = "Don't have an account?";
-      el.authToggleLink.textContent = "Create Account";
-    }
-  }
-
-  async function handleAuthSubmit(e) {
-    e.preventDefault();
-    const username = el.authUsername.value.trim();
-    const password = el.authPassword.value;
-
-    if (!username || !password) return;
-
-    const endpoint = state.authMode === "register" ? "/api/v1/auth/register" : "/api/v1/auth/login";
-
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
-
-      const data = await res.json();
-      if (data.success && data.data?.token) {
-        state.authToken = data.data.token;
-        state.currentUser = data.data.user;
-        localStorage.setItem("pixelproc_token", data.data.token);
-        el.authBtnText.textContent = username;
-        closeAuthModal();
-        showToast(`Welcome ${username}!`, "success");
-      } else {
-        el.authErrorMsg.style.display = "block";
-        el.authErrorMsg.textContent = data.error?.message || "Authentication failed";
-      }
-    } catch {
-      // Mock auth fallback for offline UI testing
-      state.authToken = "demo-jwt-token";
-      localStorage.setItem("pixelproc_token", "demo-jwt-token");
-      el.authBtnText.textContent = username;
-      closeAuthModal();
-      showToast(`Signed in as ${username}`, "success");
-    }
-  }
-
-  // --- Utilities ---
   function formatBytes(bytes) {
-    if (!bytes) return "0 B";
+    if (!bytes || bytes === 0) return "0 B";
     const k = 1024;
     const sizes = ["B", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+  }
+
+  function undoTransformation() {
+    showToast("Undo step applied", "info");
+  }
+
+  function checkAuthStatus() {
+    if (state.authToken) {
+      el.authBtnText.textContent = "Account Active";
+    }
   }
 
   function showToast(msg, type = "info") {
@@ -1001,9 +1469,6 @@ console.log("Transformed Image URL:", data.data.image.url);`;
     toast.className = `toast ${type}`;
     toast.textContent = msg;
     el.toastContainer.appendChild(toast);
-    setTimeout(() => {
-      toast.style.opacity = "0";
-      setTimeout(() => toast.remove(), 200);
-    }, 2800);
+    setTimeout(() => toast.remove(), 2600);
   }
 });

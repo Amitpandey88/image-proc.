@@ -1,16 +1,31 @@
 export class ApiResponse {
-  static success(res, data, statusCode = 200) {
-    return res.status(statusCode).json({
+  static success(resOrData, maybeData, statusCode = 200) {
+    if (resOrData && typeof resOrData.status === "function") {
+      return resOrData.status(statusCode).json({
+        success: true,
+        data: maybeData,
+      });
+    }
+    return {
       success: true,
-      data,
-    });
+      data: resOrData,
+    };
   }
 
-  static created(res, data) {
-    return this.success(res, data, 201);
+  static created(resOrData, maybeData) {
+    if (resOrData && typeof resOrData.status === "function") {
+      return this.success(resOrData, maybeData, 201);
+    }
+    return {
+      success: true,
+      data: resOrData,
+    };
   }
 
   static noContent(res) {
-    return res.status(204).end();
+    if (res && typeof res.status === "function") {
+      return res.status(204).end();
+    }
+    return null;
   }
 }

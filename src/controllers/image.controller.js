@@ -37,6 +37,25 @@ export const transformImage = asyncHandler(async (req, res) => {
   res.json(ApiResponse.success({ image: transformed }, "Image transformed successfully"));
 });
 
+export const batchTransformImages = asyncHandler(async (req, res) => {
+  const { imageIds, transformations } = req.body;
+  const userId = req.user?.id || null;
+
+  if (!Array.isArray(imageIds) || imageIds.length === 0) {
+    throw ApiError.badRequest("Provide at least one image ID for batch transformation");
+  }
+
+  const results = await imageService.batchTransform(imageIds, transformations, userId);
+  res.json(ApiResponse.success({ results }, "Batch transformations processed"));
+});
+
+export const htmlToImage = asyncHandler(async (req, res) => {
+  const { url, html, width, height, format } = req.body;
+  const image = await imageService.htmlToImage({ url, html, width, height, format });
+
+  res.status(201).json(ApiResponse.created({ image }, "Snapshot rendered successfully"));
+});
+
 export const listImages = asyncHandler(async (req, res) => {
   const userId = req.user?.id || null;
 

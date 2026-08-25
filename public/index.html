@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PixelProc Engine — Minimalist Image Processing Workbench</title>
-  <meta name="description" content="High-performance image processing studio with real-time transformations, format conversion, watermark overlay, and API snippet generation.">
+  <title>PixelProc Studio — Ultimate Image Processing Suite</title>
+  <meta name="description" content="All-in-one image processing workbench: Compress, Resize, Crop, Convert, Photo Editor, Upscale, Remove Background, Watermark, Meme Generator, Rotate, HTML to Image, Blur Face, and Batch Processing.">
   <!-- Modern Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Impact&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/png" href="pixelproc_logo.png">
+  <!-- JSZip for multi-file batch export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
 <body>
   <!-- App Container -->
@@ -19,15 +22,10 @@
     <header class="app-header">
       <div class="header-brand">
         <div class="brand-logo">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-          </svg>
+          <img src="pixelproc_logo.png" alt="PixelProc Logo">
         </div>
         <div class="brand-info">
-          <span class="brand-name">PixelProc <span class="brand-tag">Studio</span></span>
-          <span class="brand-subtitle">Cloud Processing Engine</span>
+          <span class="brand-name">PixelProc <span class="brand-tag">Studio Pro</span></span>
         </div>
       </div>
 
@@ -36,40 +34,35 @@
           <span class="status-dot"></span> Engine Online
         </span>
         <span class="status-divider"></span>
-        <span class="preset-label">Quick Presets:</span>
+        <span class="preset-label">Quick Preset:</span>
         <div class="preset-dropdown">
-          <select id="presetSelect">
-            <option value="">Select a preset...</option>
-            <option value="hero">Hero Cover</option>
-            <option value="thumbnail">Thumbnail</option>
-            <option value="avatar">Avatar Crop</option>
-            <option value="webp-ultra">WebP Ultra</option>
+          <select id="presetSelect" aria-label="Select a transformation preset">
+            <option value="">Choose preset...</option>
+            <option value="hero">Hero Cover (16:9)</option>
+            <option value="thumbnail">Thumbnail (400×300)</option>
+            <option value="avatar">Avatar Crop (1:1)</option>
+            <option value="webp-ultra">WebP Ultra (90%)</option>
             <option value="vintage-bw">Vintage B&W</option>
+            <option value="meme-classic">Meme Template</option>
+            <option value="privacy-blur">Privacy Shield</option>
           </select>
           <button class="btn btn-secondary btn-sm" id="applyPresetBtn">Apply</button>
         </div>
       </div>
 
       <div class="header-actions">
-        <button class="btn btn-ghost btn-icon" id="shortcutsBtn" title="Keyboard Shortcuts">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="btn btn-ghost btn-icon" id="shortcutsBtn" title="Keyboard Shortcuts (Space, Cmd+Z)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
-            <path d="M6 8h.01"></path>
-            <path d="M10 8h.01"></path>
-            <path d="M14 8h.01"></path>
-            <path d="M18 8h.01"></path>
-            <path d="M8 12h.01"></path>
-            <path d="M12 12h.01"></path>
-            <path d="M16 12h.01"></path>
-            <path d="M7 16h10"></path>
+            <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"></path>
           </svg>
         </button>
 
-        <button class="btn btn-ghost btn-icon" id="themeToggleBtn" title="Toggle System/Light/Dark Theme">
-          <svg class="theme-icon-dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="btn btn-ghost btn-icon" id="themeToggleBtn" title="Toggle Light/Dark Theme">
+          <svg class="theme-icon-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
-          <svg class="theme-icon-light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="theme-icon-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"></circle>
             <line x1="12" y1="1" x2="12" y2="3"></line>
             <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -82,45 +75,90 @@
           </svg>
         </button>
 
-        <button class="btn btn-secondary" id="authBtn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="btn btn-secondary btn-sm" id="authBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
             <circle cx="12" cy="7" r="4"></circle>
           </svg>
           <span id="authBtnText">Sign In</span>
         </button>
 
-        <label class="btn btn-primary file-select-btn" for="headerFileInput">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
+        <label class="btn btn-primary btn-sm file-select-btn" for="headerFileInput">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"></path>
           </svg>
-          Upload Image
+          Upload
         </label>
         <input type="file" id="headerFileInput" accept="image/*" class="sr-only" multiple>
       </div>
     </header>
 
+    <!-- Quick Tools Switcher Strip -->
+    <nav class="tool-switcher-bar" id="toolSwitcherBar" aria-label="Image Tools Selector">
+      <button class="tool-pill active" data-target="all" title="View All Tools">
+        <span class="tool-icon">⚡</span> All Tools
+      </button>
+      <button class="tool-pill" data-target="accCompress" title="Compress & Optimize Image">
+        <span class="tool-icon">🗜️</span> Compress
+      </button>
+      <button class="tool-pill" data-target="accResize" title="Resize Dimensions">
+        <span class="tool-icon">📐</span> Resize
+      </button>
+      <button class="tool-pill" data-target="accCrop" title="Crop & Aspect Ratio">
+        <span class="tool-icon">✂️</span> Crop
+      </button>
+      <button class="tool-pill" data-target="accFormat" title="Convert to / from JPG, WebP, PNG">
+        <span class="tool-icon">🔄</span> Convert
+      </button>
+      <button class="tool-pill" data-target="accEffects" title="Photo Editor, Vignette & Frames">
+        <span class="tool-icon">🎨</span> Photo Editor
+      </button>
+      <button class="tool-pill" data-target="accUpscale" title="2x / 4x Super Resolution">
+        <span class="tool-icon">🚀</span> Upscale
+      </button>
+      <button class="tool-pill" data-target="accRemoveBg" title="Remove & Replace Background">
+        <span class="tool-icon">🪄</span> Remove BG
+      </button>
+      <button class="tool-pill" data-target="accWatermark" title="Text & Image Watermark">
+        <span class="tool-icon">💧</span> Watermark
+      </button>
+      <button class="tool-pill" data-target="accMeme" title="Create Memes with Top/Bottom Text">
+        <span class="tool-icon">🎭</span> Meme Maker
+      </button>
+      <button class="tool-pill" data-target="accRotate" title="Rotate, Orientation & Mirror">
+        <span class="tool-icon">↺</span> Rotate & Flip
+      </button>
+      <button class="tool-pill" data-target="accHtml" title="Convert Webpage / HTML to Image">
+        <span class="tool-icon">🌐</span> HTML to Image
+      </button>
+      <button class="tool-pill" data-target="accPrivacy" title="Blur Faces & Censor Data">
+        <span class="tool-icon">🛡️</span> Blur Face
+      </button>
+      <button class="tool-pill" data-target="batch-queue" title="Multi-image Queue & ZIP Export">
+        <span class="tool-icon">📦</span> Batch Queue (<span id="batchCount">1</span>)
+      </button>
+    </nav>
+
     <!-- Main Studio Body: 3-Pane Workspace -->
     <main class="workbench">
 
-      <!-- PANE 1: Left Transformation Studio Controls -->
+      <!-- PANE 1: Left Transformation Studio Controls (All 14 Tools) -->
       <aside class="panel studio-panel">
         <div class="panel-header">
-          <h2>Transformations</h2>
-          <button class="btn btn-xs btn-ghost" id="resetTransformBtn" title="Reset to Original">Reset All</button>
+          <h2>Image Tools</h2>
+          <button class="btn btn-xs btn-ghost" id="resetTransformBtn" title="Reset all adjustments">Reset</button>
         </div>
 
-        <div class="accordion-tabs">
-          <!-- Accordion 1: Upload / Input -->
+        <div class="accordion-tabs" id="toolsAccordionTabs">
+
+          <!-- TOOL 0: Source Image & Dropzone -->
           <div class="accordion-item open" id="accUpload">
             <button class="accordion-trigger">
               <span class="acc-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
-                  <path d="M12 12v9"></path>
-                  <path d="m16 16-4-4-4 4"></path>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
                 </svg>
                 Source Image
               </span>
@@ -128,8 +166,8 @@
             </button>
             <div class="accordion-content">
               <!-- Batch Toggle -->
-              <div class="batch-toggle-wrapper" style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 12px; padding: 0 4px;">
-                <label class="field-label" for="batchModeToggle" style="margin-bottom:0; cursor:pointer;">Batch / Queue Mode</label>
+              <div class="batch-toggle-wrapper">
+                <label class="field-label" for="batchModeToggle">Batch Queue Mode</label>
                 <div class="toggle-switch">
                   <input type="checkbox" id="batchModeToggle" class="sr-only">
                   <div class="toggle-track"></div>
@@ -139,33 +177,31 @@
               <!-- Dropzone -->
               <div class="dropzone" id="dropzone">
                 <div class="dropzone-icon">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                    <polyline points="21 15 16 10 5 21"></polyline>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9M16 16l-4-4-4 4"></path>
                   </svg>
                 </div>
                 <div class="dropzone-text">
-                  <strong>Drag & drop an image</strong> or <span class="browse-link">browse file</span>
-                  <p class="dropzone-hint">Supports PNG, JPG, WebP, AVIF, GIF (Max 10MB)</p>
+                  <strong>Drop files here</strong> or <span class="browse-link">browse</span>
+                  <p class="dropzone-hint">Supports PNG, JPG, WebP, AVIF, GIF, SVG</p>
                 </div>
                 <input type="file" id="dropzoneInput" accept="image/*" class="sr-only" multiple>
               </div>
 
-              <!-- Sample Image Quick Load -->
+              <!-- Sample Images Quick Load -->
               <div class="sample-images-section">
-                <span class="field-label">Or select sample image:</span>
+                <span class="field-label">Sample Library:</span>
                 <div class="sample-thumbnails">
-                  <button class="sample-thumb active" data-sample="architecture" title="Architecture Sample">
+                  <button class="sample-thumb active" data-sample="architecture" title="Architecture">
                     <img src="https://images.unsplash.com/photo-1513694203232-719a280e022f?w=160&q=80" alt="Architecture Sample">
                   </button>
-                  <button class="sample-thumb" data-sample="nature" title="Nature Landscape Sample">
+                  <button class="sample-thumb" data-sample="nature" title="Landscape">
                     <img src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=160&q=80" alt="Nature Sample">
                   </button>
-                  <button class="sample-thumb" data-sample="portrait" title="Studio Portrait Sample">
+                  <button class="sample-thumb" data-sample="portrait" title="Portrait for Face Blur">
                     <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&q=80" alt="Portrait Sample">
                   </button>
-                  <button class="sample-thumb" data-sample="cyberpunk" title="Cyberpunk City Sample">
+                  <button class="sample-thumb" data-sample="cyberpunk" title="Cyberpunk City">
                     <img src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=160&q=80" alt="Cyberpunk Sample">
                   </button>
                 </div>
@@ -173,22 +209,58 @@
             </div>
           </div>
 
-          <!-- Accordion 2: Resize & Crop -->
-          <div class="accordion-item" id="accResize">
+          <!-- TOOL 1: Compress IMAGE -->
+          <div class="accordion-item" id="accCompress">
             <button class="accordion-trigger">
               <span class="acc-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M15 3h6v6"></path>
-                  <path d="M9 21H3v-6"></path>
-                  <path d="M21 3l-7 7"></path>
-                  <path d="M3 21l7-7"></path>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+                  <path d="M12 12v6M9 15l3 3 3-3"></path>
                 </svg>
-                Resize & Scaling
+                1. Compress IMAGE
               </span>
               <span class="acc-chevron"></span>
             </button>
             <div class="accordion-content">
-              <div class="form-row flex-row">
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeQuality">Quality vs. Size</label>
+                  <span class="slider-value" id="valQuality">85%</span>
+                </div>
+                <input type="range" id="rangeQuality" min="10" max="100" step="5" value="85">
+              </div>
+              <div class="toggle-grid">
+                <label class="toggle-card">
+                  <input type="checkbox" id="chkLossless">
+                  <span class="toggle-box"></span>
+                  <span class="toggle-label">Lossless Mode</span>
+                </label>
+                <label class="toggle-card">
+                  <input type="checkbox" id="chkStripMeta" checked>
+                  <span class="toggle-box"></span>
+                  <span class="toggle-label">Strip EXIF Metadata</span>
+                </label>
+              </div>
+              <div class="info-callout">
+                <span class="info-icon">💡</span>
+                <span>WebP and AVIF compress up to 85% smaller than original PNG/JPEG with zero visible artifacting.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOOL 2: Resize IMAGE -->
+          <div class="accordion-item" id="accResize">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
+                </svg>
+                2. Resize IMAGE
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="form-row">
                 <div class="form-group">
                   <label for="inputWidth">Width (px)</label>
                   <input type="number" id="inputWidth" placeholder="Auto" min="10" max="8000">
@@ -199,46 +271,455 @@
                 </div>
               </div>
 
-              <div class="form-group">
-                <label for="selectFit">Fit Mode</label>
-                <select id="selectFit">
-                  <option value="cover" selected>Cover (Crop to fill bounds)</option>
-                  <option value="contain">Contain (Pad to fit bounds)</option>
-                  <option value="fill">Fill (Stretch to fit)</option>
-                  <option value="inside">Inside (Scale down to fit)</option>
-                  <option value="outside">Outside (Scale up to fit)</option>
-                </select>
+              <!-- Quick Scaling Percentages -->
+              <div class="quick-scale-buttons">
+                <span class="field-label">Scale:</span>
+                <div class="btn-group">
+                  <button class="btn btn-xs btn-secondary btn-scale" data-scale="0.25">25%</button>
+                  <button class="btn btn-xs btn-secondary btn-scale" data-scale="0.5">50%</button>
+                  <button class="btn btn-xs btn-secondary btn-scale" data-scale="0.75">75%</button>
+                  <button class="btn btn-xs btn-secondary btn-scale active" data-scale="1.0">100%</button>
+                  <button class="btn btn-xs btn-secondary btn-scale" data-scale="2.0">200%</button>
+                </div>
               </div>
 
-              <div class="form-group">
-                <label for="selectPosition">Focal Anchor</label>
-                <select id="selectPosition">
-                  <option value="center" selected>Center Alignment</option>
-                  <option value="top">Top Anchor</option>
-                  <option value="bottom">Bottom Anchor</option>
-                  <option value="left">Left Anchor</option>
-                  <option value="right">Right Anchor</option>
-                </select>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="selectFit">Fit Strategy</label>
+                  <select id="selectFit">
+                    <option value="cover" selected>Cover (Fill & Crop)</option>
+                    <option value="contain">Contain (Pad Bounds)</option>
+                    <option value="fill">Fill (Stretch)</option>
+                    <option value="inside">Inside (Scale Down)</option>
+                    <option value="outside">Outside (Scale Up)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="selectPosition">Focal Anchor</label>
+                  <select id="selectPosition">
+                    <option value="center" selected>Center</option>
+                    <option value="top">Top</option>
+                    <option value="bottom">Bottom</option>
+                    <option value="left">Left</option>
+                    <option value="right">Right</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Accordion 3: Color & Filters -->
-          <div class="accordion-item" id="accFilters">
+          <!-- TOOL 3: Crop IMAGE -->
+          <div class="accordion-item" id="accCrop">
             <button class="accordion-trigger">
               <span class="acc-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <path d="M12 18a6 6 0 0 0 0-12v12z"></path>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"></path>
                 </svg>
-                Color & Filters
+                3. Crop IMAGE
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="aspect-ratio-pills">
+                <span class="field-label">Aspect Preset:</span>
+                <div class="pill-group">
+                  <button class="btn btn-xs btn-secondary btn-aspect active" data-aspect="free">Free</button>
+                  <button class="btn btn-xs btn-secondary btn-aspect" data-aspect="1:1">1:1 Square</button>
+                  <button class="btn btn-xs btn-secondary btn-aspect" data-aspect="16:9">16:9 Cover</button>
+                  <button class="btn btn-xs btn-secondary btn-aspect" data-aspect="4:3">4:3 Standard</button>
+                  <button class="btn btn-xs btn-secondary btn-aspect" data-aspect="9:16">9:16 Story</button>
+                </div>
+              </div>
+
+              <div class="toggle-card">
+                <input type="checkbox" id="chkEnableCrop">
+                <span class="toggle-box"></span>
+                <span class="toggle-label">Enable Visual Crop Box on Canvas</span>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cropX">Offset X</label>
+                  <input type="number" id="cropX" value="0" min="0">
+                </div>
+                <div class="form-group">
+                  <label for="cropY">Offset Y</label>
+                  <input type="number" id="cropY" value="0" min="0">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cropW">Crop Width</label>
+                  <input type="number" id="cropW" placeholder="Full width" min="10">
+                </div>
+                <div class="form-group">
+                  <label for="cropH">Crop Height</label>
+                  <input type="number" id="cropH" placeholder="Full height" min="10">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOOL 4 & 5: Format Conversion (Convert to/from JPG) -->
+          <div class="accordion-item" id="accFormat">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7M16 5h5v5M21 5l-9 9"></path>
+                </svg>
+                4 & 5. Convert Formats
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label for="selectFormat">Target Output Format</label>
+                <select id="selectFormat">
+                  <option value="webp" selected>WebP (Recommended — Ultra Compression)</option>
+                  <option value="jpeg">JPEG / JPG (Universal Standard)</option>
+                  <option value="png">PNG (Lossless Transparency)</option>
+                  <option value="avif">AVIF (Next-Gen Compression)</option>
+                  <option value="gif">GIF (Animated / Static)</option>
+                  <option value="tiff">TIFF (Print & High-Bit Depth)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="inputBgColor">Background Fill (For Transparent PNG/SVG to JPG)</label>
+                <div class="form-row">
+                  <input type="color" id="inputBgColor" value="#ffffff">
+                  <input type="text" id="inputBgColorText" value="#ffffff" placeholder="#ffffff">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOOL 6: Photo Editor & Effects -->
+          <div class="accordion-item" id="accEffects">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+                6. Photo Editor & Effects
               </span>
               <span class="acc-chevron"></span>
             </button>
             <div class="accordion-content">
               <div class="slider-group">
                 <div class="slider-header">
-                  <label for="rangeBlur">Gaussian Blur</label>
+                  <label for="rangeSaturation">Saturation</label>
+                  <span class="slider-value" id="valSaturation">1.0x</span>
+                </div>
+                <input type="range" id="rangeSaturation" min="0" max="3" step="0.1" value="1.0">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeHue">Hue Rotation</label>
+                  <span class="slider-value" id="valHue">0°</span>
+                </div>
+                <input type="range" id="rangeHue" min="-180" max="180" step="5" value="0">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeVignette">Vignette Depth</label>
+                  <span class="slider-value" id="valVignette">0%</span>
+                </div>
+                <input type="range" id="rangeVignette" min="0" max="100" step="5" value="0">
+              </div>
+
+              <!-- Frame / Border -->
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="rangeFrameWidth">Border Frame</label>
+                  <input type="number" id="rangeFrameWidth" value="0" min="0" max="100" placeholder="0 px">
+                </div>
+                <div class="form-group">
+                  <label for="inputFrameColor">Frame Color</label>
+                  <input type="color" id="inputFrameColor" value="#ffffff">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOOL 7: Upscale & Super Resolution -->
+          <div class="accordion-item" id="accUpscale">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+                7. Upscale Image (Super Resolution)
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label>Resolution Multiplier</label>
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-secondary btn-upscale active" data-factor="1">1x (Original)</button>
+                  <button class="btn btn-sm btn-secondary btn-upscale" data-factor="2">2x (Double Res)</button>
+                  <button class="btn btn-sm btn-secondary btn-upscale" data-factor="4">4x (Ultra HD)</button>
+                </div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeClarity">Clarity & Unsharp Mask</label>
+                  <span class="slider-value" id="valClarity">1.5x</span>
+                </div>
+                <input type="range" id="rangeClarity" min="0.5" max="3.0" step="0.1" value="1.5">
+              </div>
+              <div class="info-callout">
+                <span class="info-icon">⚡</span>
+                <span>Upscaling uses Lanczos3 high-order sinc interpolation combined with adaptive edge sharpening.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOOL 8: Remove Background -->
+          <div class="accordion-item" id="accRemoveBg">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+                8. Remove Background
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="toggle-card">
+                <input type="checkbox" id="chkRemoveBg">
+                <span class="toggle-box"></span>
+                <span class="toggle-label">Extract Subject / Cutout</span>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeBgTolerance">Edge Tolerance</label>
+                  <span class="slider-value" id="valBgTolerance">30%</span>
+                </div>
+                <input type="range" id="rangeBgTolerance" min="5" max="90" step="5" value="30">
+              </div>
+
+              <div class="form-group">
+                <label for="selectBgReplacement">Replacement Background</label>
+                <select id="selectBgReplacement">
+                  <option value="transparent" selected>Transparent (Alpha Channel)</option>
+                  <option value="#ffffff">Solid Pure White</option>
+                  <option value="#000000">Solid Pure Black</option>
+                  <option value="#0d9488">Studio Teal</option>
+                  <option value="custom">Custom Color Picker...</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOOL 9: Watermark IMAGE -->
+          <div class="accordion-item" id="accWatermark">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                </svg>
+                9. Watermark IMAGE
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label for="inputWatermarkText">Watermark Text</label>
+                <input type="text" id="inputWatermarkText" placeholder="e.g. © 2026 PixelProc Studio" value="PixelProc Studio">
+              </div>
+
+              <div class="form-row">
+                <div class="slider-group" style="flex:1;">
+                  <div class="slider-header">
+                    <label for="rangeWatermarkOpacity">Opacity</label>
+                    <span class="slider-value" id="valWatermarkOpacity">60%</span>
+                  </div>
+                  <input type="range" id="rangeWatermarkOpacity" min="0.1" max="1.0" step="0.05" value="0.6">
+                </div>
+                <div class="form-group" style="width: 80px;">
+                  <label for="inputWatermarkColor">Color</label>
+                  <input type="color" id="inputWatermarkColor" value="#ffffff">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="selectWatermarkPosition">Position Anchor</label>
+                <select id="selectWatermarkPosition">
+                  <option value="southeast" selected>Bottom Right</option>
+                  <option value="southwest">Bottom Left</option>
+                  <option value="center">Center</option>
+                  <option value="northeast">Top Right</option>
+                  <option value="northwest">Top Left</option>
+                  <option value="north">Top Center</option>
+                  <option value="south">Bottom Center</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOOL 10: Meme Generator -->
+          <div class="accordion-item" id="accMeme">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"></path>
+                </svg>
+                10. Meme Generator
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label for="inputMemeTop">Top Caption</label>
+                <input type="text" id="inputMemeTop" placeholder="TOP TEXT HERE" value="">
+              </div>
+              <div class="form-group">
+                <label for="inputMemeBottom">Bottom Caption</label>
+                <input type="text" id="inputMemeBottom" placeholder="BOTTOM TEXT HERE" value="">
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="inputMemeFontSize">Font Size (px)</label>
+                  <input type="number" id="inputMemeFontSize" value="48" min="16" max="160">
+                </div>
+                <div class="form-group">
+                  <label for="inputMemeColor">Text Color</label>
+                  <input type="color" id="inputMemeColor" value="#ffffff">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOOL 11: Rotate & Flip -->
+          <div class="accordion-item" id="accRotate">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                </svg>
+                11. Rotate & Flip
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeRotate">Fine Angle</label>
+                  <span class="slider-value" id="valRotate">0°</span>
+                </div>
+                <input type="range" id="rangeRotate" min="-180" max="180" step="5" value="0">
+              </div>
+
+              <div class="btn-group">
+                <button class="btn btn-secondary btn-sm" id="btnRotate90">↺ -90°</button>
+                <button class="btn btn-secondary btn-sm" id="btnRotate90CW">↻ +90°</button>
+                <button class="btn btn-secondary btn-sm" id="btnRotate180">↻ 180°</button>
+              </div>
+
+              <div class="toggle-grid mt-2">
+                <label class="toggle-card">
+                  <input type="checkbox" id="chkFlip">
+                  <span class="toggle-box"></span>
+                  <span class="toggle-label">Vertical Flip</span>
+                </label>
+                <label class="toggle-card">
+                  <input type="checkbox" id="chkMirror">
+                  <span class="toggle-box"></span>
+                  <span class="toggle-label">Mirror (Horizontal)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOOL 12: HTML to IMAGE -->
+          <div class="accordion-item" id="accHtml">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="16 18 22 12 16 6M8 6l-6 6 6 6"></polyline>
+                </svg>
+                12. HTML to Image
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label for="inputHtmlUrl">Webpage URL to Capture</label>
+                <input type="text" id="inputHtmlUrl" placeholder="https://example.com" value="">
+              </div>
+              <div class="form-group">
+                <label for="inputCustomHtml">Or Custom HTML / CSS</label>
+                <textarea id="inputCustomHtml" rows="3" placeholder="<div style='background:linear-gradient(45deg,#0d9488,#1e293b); color:white; padding:40px;'><h1>Hello World</h1></div>"></textarea>
+              </div>
+              <button class="btn btn-secondary btn-sm w-full" id="btnRenderHtml">
+                Render & Load Snapshot
+              </button>
+            </div>
+          </div>
+
+          <!-- TOOL 13: Blur Face / Privacy Shield -->
+          <div class="accordion-item" id="accPrivacy">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+                13. Blur Face / Privacy Shield
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="toggle-card">
+                <input type="checkbox" id="chkEnablePrivacy">
+                <span class="toggle-box"></span>
+                <span class="toggle-label">Activate Privacy Zone Box</span>
+              </div>
+
+              <div class="form-group">
+                <label>Censor Algorithm</label>
+                <div class="btn-group">
+                  <button class="btn btn-xs btn-secondary btn-censor-mode active" data-mode="blur">Gaussian Blur</button>
+                  <button class="btn btn-xs btn-secondary btn-censor-mode" data-mode="pixelate">Pixelate Blocks</button>
+                </div>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangePrivacyIntensity">Censor Intensity</label>
+                  <span class="slider-value" id="valPrivacyIntensity">25px</span>
+                </div>
+                <input type="range" id="rangePrivacyIntensity" min="5" max="60" step="2" value="25">
+              </div>
+
+              <div class="info-callout">
+                <span class="info-icon">🛡️</span>
+                <span>Drag the interactive censor box over faces, license plates, or confidential numbers to obscure them permanently.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOOL: Color Filters -->
+          <div class="accordion-item" id="accFilters">
+            <button class="accordion-trigger">
+              <span class="acc-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 18a6 6 0 0 0 0-12v12z"></path>
+                </svg>
+                Color & Fine Filters
+              </span>
+              <span class="acc-chevron"></span>
+            </button>
+            <div class="accordion-content">
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="rangeBlur">Blur</label>
                   <span class="slider-value" id="valBlur">0px</span>
                 </div>
                 <input type="range" id="rangeBlur" min="0" max="30" step="0.5" value="0">
@@ -266,19 +747,16 @@
                   <span class="toggle-box"></span>
                   <span class="toggle-label">Grayscale</span>
                 </label>
-
                 <label class="toggle-card">
                   <input type="checkbox" id="chkSepia">
                   <span class="toggle-box"></span>
                   <span class="toggle-label">Sepia Warm</span>
                 </label>
-
                 <label class="toggle-card">
                   <input type="checkbox" id="chkSharpen">
                   <span class="toggle-box"></span>
                   <span class="toggle-label">Sharpen</span>
                 </label>
-
                 <label class="toggle-card">
                   <input type="checkbox" id="chkNegate">
                   <span class="toggle-box"></span>
@@ -288,137 +766,17 @@
             </div>
           </div>
 
-          <!-- Accordion 4: Rotation & Orientation -->
-          <div class="accordion-item" id="accRotate">
-            <button class="accordion-trigger">
-              <span class="acc-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21.5 2v6h-6"></path>
-                  <path d="M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
-                </svg>
-                Rotate & Orientation
-              </span>
-              <span class="acc-chevron"></span>
-            </button>
-            <div class="accordion-content">
-              <div class="slider-group">
-                <div class="slider-header">
-                  <label for="rangeRotate">Rotation Angle</label>
-                  <span class="slider-value" id="valRotate">0°</span>
-                </div>
-                <input type="range" id="rangeRotate" min="-180" max="180" step="90" value="0">
-              </div>
-
-              <div class="btn-group">
-                <button class="btn btn-secondary btn-sm" id="btnRotate90">↺ -90°</button>
-                <button class="btn btn-secondary btn-sm" id="btnRotate90CW">↻ +90°</button>
-              </div>
-
-              <div class="toggle-grid mt-2">
-                <label class="toggle-card">
-                  <input type="checkbox" id="chkFlip">
-                  <span class="toggle-box"></span>
-                  <span class="toggle-label">Vertical Flip</span>
-                </label>
-                <label class="toggle-card">
-                  <input type="checkbox" id="chkMirror">
-                  <span class="toggle-box"></span>
-                  <span class="toggle-label">Mirror (Horizontal)</span>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Accordion 5: Watermark -->
-          <div class="accordion-item" id="accWatermark">
-            <button class="accordion-trigger">
-              <span class="acc-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-                </svg>
-                Watermark Overlay
-              </span>
-              <span class="acc-chevron"></span>
-            </button>
-            <div class="accordion-content">
-              <div class="form-group">
-                <label for="inputWatermarkText">Watermark Text</label>
-                <input type="text" id="inputWatermarkText" placeholder="e.g. © 2026 PixelProc Studio" value="PixelProc Studio">
-              </div>
-
-              <div class="slider-group">
-                <div class="slider-header">
-                  <label for="rangeWatermarkOpacity">Text Opacity</label>
-                  <span class="slider-value" id="valWatermarkOpacity">60%</span>
-                </div>
-                <input type="range" id="rangeWatermarkOpacity" min="0.1" max="1.0" step="0.05" value="0.6">
-              </div>
-
-              <div class="form-row flex-row">
-                <div class="form-group">
-                  <label for="selectWatermarkPosition">Position</label>
-                  <select id="selectWatermarkPosition">
-                    <option value="southeast" selected>Bottom Right</option>
-                    <option value="southwest">Bottom Left</option>
-                    <option value="center">Center</option>
-                    <option value="northeast">Top Right</option>
-                    <option value="northwest">Top Left</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="inputWatermarkColor">Color</label>
-                  <input type="color" id="inputWatermarkColor" value="#ffffff">
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Accordion 6: Output & Format -->
-          <div class="accordion-item" id="accOutput">
-            <button class="accordion-trigger">
-              <span class="acc-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
-                  <polyline points="13 2 13 9 20 9"></polyline>
-                </svg>
-                Output Format & Quality
-              </span>
-              <span class="acc-chevron"></span>
-            </button>
-            <div class="accordion-content">
-              <div class="form-group">
-                <label for="selectFormat">Target Format</label>
-                <select id="selectFormat">
-                  <option value="webp" selected>WebP (Recommended — Ultra Light)</option>
-                  <option value="png">PNG (Lossless Transparency)</option>
-                  <option value="jpeg">JPEG / JPG (Standard)</option>
-                  <option value="avif">AVIF (Next-Gen Compression)</option>
-                </select>
-              </div>
-
-              <div class="slider-group">
-                <div class="slider-header">
-                  <label for="rangeQuality">Quality Level</label>
-                  <span class="slider-value" id="valQuality">85%</span>
-                </div>
-                <input type="range" id="rangeQuality" min="10" max="100" step="5" value="85">
-              </div>
-            </div>
-          </div>
         </div>
 
         <div class="studio-actions">
           <button class="btn btn-primary btn-lg w-full" id="applyTransformBtn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-            Process & Render Image
+            Process Image
           </button>
-          <div id="diffValuesDisplay" style="text-align:center; font-family:var(--font-mono); font-size:0.7rem; color:var(--color-text-muted); margin-top:8px;"></div>
+          <div id="diffValuesDisplay" class="diff-display"></div>
         </div>
       </aside>
 
-      <!-- PANE 2: Center Workbench Canvas (Dual Split-Screen Slider) -->
+      <!-- PANE 2: Center Workbench Canvas (Dual Split-Screen Slider + Overlays) -->
       <section class="panel canvas-panel">
         <!-- Canvas Toolbar -->
         <div class="canvas-toolbar">
@@ -451,21 +809,45 @@
 
         <!-- Interactive Split Canvas Container -->
         <div class="canvas-viewport" id="canvasViewport">
-          <div class="comparison-container" id="comparisonContainer">
+          <div class="comparison-container split-mode" id="comparisonContainer">
             <!-- Transformed Layer (Underneath / Full Width) -->
             <div class="image-layer transformed-layer">
               <img id="imgTransformed" src="https://images.unsplash.com/photo-1513694203232-719a280e022f?w=1200&q=80" alt="Processed Output">
             </div>
 
-            <!-- Original Layer (Clipped Overlay) -->
+            <!-- Original Layer (Clipped Overlay with Pixel-Perfect Alignment) -->
             <div class="image-layer original-layer" id="originalLayer">
               <img id="imgOriginal" src="https://images.unsplash.com/photo-1513694203232-719a280e022f?w=1200&q=80" alt="Original Input">
             </div>
 
             <!-- Drag Handle Divider -->
-            <div class="split-handle" id="splitHandle">
+            <div class="split-handle" id="splitHandle" title="Drag to compare Original vs Processed">
               <div class="handle-line"></div>
               <div class="handle-button"></div>
+            </div>
+
+            <!-- Interactive Visual Crop Box Overlay -->
+            <div class="crop-overlay-box" id="cropOverlayBox" style="display:none;">
+              <div class="crop-grid-lines">
+                <div class="c-line c-h1"></div>
+                <div class="c-line c-h2"></div>
+                <div class="c-line c-v1"></div>
+                <div class="c-line c-v2"></div>
+              </div>
+              <div class="crop-handle handle-tl"></div>
+              <div class="crop-handle handle-tr"></div>
+              <div class="crop-handle handle-bl"></div>
+              <div class="crop-handle handle-br"></div>
+              <span class="crop-dimension-tag" id="cropDimensionTag">800 × 600</span>
+            </div>
+
+            <!-- Interactive Privacy Blur Zone Box Overlay -->
+            <div class="privacy-overlay-box" id="privacyOverlayBox" style="display:none;">
+              <div class="privacy-badge-tag">🔒 Privacy Censor Zone</div>
+              <div class="privacy-handle handle-tl"></div>
+              <div class="privacy-handle handle-tr"></div>
+              <div class="privacy-handle handle-bl"></div>
+              <div class="privacy-handle handle-br"></div>
             </div>
 
             <!-- Labels -->
@@ -499,32 +881,42 @@
         </div>
       </section>
 
-      <!-- PANE 3: Right API Export, Direct URL & History -->
+      <!-- PANE 3: Right API Export, Direct URL, Batch Queue & History -->
       <aside class="panel inspector-panel">
         <div class="panel-header">
           <h2>Output & Export</h2>
-          <button class="btn btn-xs btn-ghost" id="copyUrlBtn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-            </svg>
-            Copy URL
-          </button>
+          <button class="btn btn-xs btn-ghost" id="copyUrlBtn">Copy URL</button>
         </div>
 
         <div class="inspector-content">
+          <!-- Download Card -->
           <div class="download-card">
             <div class="download-info">
-              <span class="download-name" id="exportFilename">processed_architecture.webp</span>
+              <span class="download-name" id="exportFilename">processed_asset.webp</span>
               <span class="download-format-badge" id="exportFormatBadge">WEBP 85%</span>
             </div>
-            <button class="btn btn-success btn-block" id="downloadBtn">
+            <button class="btn btn-success w-full" id="downloadBtn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path>
               </svg>
-              Download Transformed Asset
+              Download Asset
+            </button>
+          </div>
+
+          <!-- TOOL 14: Batch Queue Card -->
+          <div class="batch-queue-card" id="batchQueueCard">
+            <div class="batch-queue-header">
+              <h3>📦 Batch Queue (<span id="batchListCount">1 item</span>)</h3>
+              <button class="btn btn-xs btn-primary" id="btnProcessBatch">Process All</button>
+            </div>
+            <div class="batch-items-list" id="batchItemsList">
+              <!-- Rendered dynamically -->
+            </div>
+            <button class="btn btn-secondary btn-sm w-full mt-2" id="btnDownloadZip">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path>
+              </svg>
+              Download All as ZIP
             </button>
           </div>
 
@@ -534,20 +926,20 @@
               <span class="tab-title">API Integration</span>
               <div class="tab-buttons">
                 <button class="tab-btn active" data-tab="curl">cURL</button>
-                <button class="tab-btn" data-tab="js">JavaScript</button>
+                <button class="tab-btn" data-tab="js">JS</button>
+                <button class="tab-btn" data-tab="python">Python</button>
                 <button class="tab-btn" data-tab="html">HTML</button>
               </div>
             </div>
             <div class="code-body">
               <pre><code id="codeSnippetText">curl -X POST "http://localhost:3000/api/v1/images/1/transform" \
-    -H "Content-Type: application/json" \
-    -d '{
-      "transformations": {
-        "resize": { "width": 800, "height": 600, "fit": "cover" },
-        "format": "webp",
-        "compress": { "quality": 85 }
-      }
-    }'</code></pre>
+  -H "Content-Type: application/json" \
+  -d '{
+    "transformations": {
+      "format": "webp",
+      "compress": { "quality": 85 }
+    }
+  }'</code></pre>
               <button class="copy-code-btn" id="copyCodeBtn" title="Copy Code Snippet">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -560,11 +952,11 @@
           <!-- Asset Processing History -->
           <div class="history-section">
             <div class="history-header">
-              <h3>Recent Transformations</h3>
-              <span class="history-count" id="historyCount">4 assets</span>
+              <h3>Recent History</h3>
+              <span class="history-count" id="historyCount">4 items</span>
             </div>
             <div class="history-list" id="historyList">
-              <!-- Dynamic History Cards appended here -->
+              <!-- Dynamic History Cards -->
             </div>
           </div>
         </div>
@@ -582,7 +974,7 @@
         <form class="modal-body" id="authForm">
           <div class="form-group">
             <label for="authUsername">Username</label>
-            <input type="text" id="authUsername" placeholder="e.g. developer_studio" required>
+            <input type="text" id="authUsername" placeholder="developer" required>
           </div>
           <div class="form-group">
             <label for="authPassword">Password</label>
