@@ -37,12 +37,16 @@
         </span>
         <span class="status-divider"></span>
         <span class="preset-label">Quick Presets:</span>
-        <div class="preset-pills">
-          <button class="preset-pill" data-preset="hero">Hero Cover</button>
-          <button class="preset-pill" data-preset="thumbnail">Thumbnail</button>
-          <button class="preset-pill" data-preset="avatar">Avatar Crop</button>
-          <button class="preset-pill" data-preset="webp-ultra">WebP Ultra</button>
-          <button class="preset-pill" data-preset="vintage-bw">Vintage B&W</button>
+        <div class="preset-dropdown">
+          <select id="presetSelect">
+            <option value="">Select a preset...</option>
+            <option value="hero">Hero Cover</option>
+            <option value="thumbnail">Thumbnail</option>
+            <option value="avatar">Avatar Crop</option>
+            <option value="webp-ultra">WebP Ultra</option>
+            <option value="vintage-bw">Vintage B&W</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" id="applyPresetBtn">Apply</button>
         </div>
       </div>
 

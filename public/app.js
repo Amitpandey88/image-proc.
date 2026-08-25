@@ -278,9 +278,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Quick Presets
-    document.querySelectorAll(".preset-pill").forEach((pill) => {
-      pill.addEventListener("click", () => applyPreset(pill.dataset.preset));
-    });
+    const applyPresetBtn = document.getElementById("applyPresetBtn");
+    const presetSelect = document.getElementById("presetSelect");
+    if (applyPresetBtn && presetSelect) {
+      applyPresetBtn.addEventListener("click", () => {
+        if (presetSelect.value) {
+          applyPreset(presetSelect.value);
+        }
+      });
+    }
 
     // Slider Input Handlers
     el.rangeBlur.addEventListener("mousedown", saveState);

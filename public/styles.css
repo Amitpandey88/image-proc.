@@ -249,27 +249,30 @@
     font-weight: 600;
   }
 
-  .preset-pills {
+  .preset-dropdown {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
   }
 
-  .preset-pill {
-    font-size: 0.72rem;
-    font-weight: 500;
-    padding: 4px 12px;
-    background: var(--color-surface-hover);
-    border: 1px solid var(--color-border);
+  .preset-dropdown select {
+    font-size: 0.75rem;
+    padding: 4px 8px;
     border-radius: var(--radius-sm);
-    color: var(--color-text-secondary);
-    transition: all 0.2s ease;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface-hover);
+    color: var(--color-text-primary);
     cursor: pointer;
+    outline: none;
   }
 
-  .preset-pill:hover {
-    color: var(--color-text-primary);
-    background: var(--color-surface-active);
+  .preset-dropdown select:focus {
+    border-color: var(--color-accent);
+  }
+
+  .btn-sm {
+    padding: 4px 10px;
+    font-size: 0.75rem;
   }
 
   .header-actions {
